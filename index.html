@@ -3,94 +3,55 @@
 <head>
 <meta charset="utf-8">
 <!-- viewport-fit=cover: la pagina arriva sotto la tacca e gli angoli arrotondati.
-     Le zone coperte le recupera il gioco leggendo i margini di sicurezza. -->
+     Le zone coperte le recupera l'interfaccia con env(safe-area-inset-*). -->
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- il nome che compare sotto l'icona nella schermata Home -->
 <meta name="apple-mobile-web-app-title" content="Maranza">
-<meta name="theme-color" content="#7ea6cc">
-<meta name="description" content="Corri per Milano su tre corsie: salta le buche, schiva i monopattini, passa sotto i lampioni caduti.">
+<meta name="theme-color" content="#121212">
+<meta name="description" content="Corri per Milano su tre corsie: salta le buche, schiva i monopattini, passa sotto i ponticelli.">
 <link rel="manifest" href="./manifest.json">
-<!-- iOS non legge le icone dal manifest: le vuole qui, una per misura -->
+<!-- iOS non legge le icone dal manifest: vuole questa -->
 <link rel="apple-touch-icon" href="./icone/icona-180.png">
-<link rel="apple-touch-icon" sizes="120x120" href="./icone/icona-120.png">
-<link rel="apple-touch-icon" sizes="152x152" href="./icone/icona-152.png">
-<link rel="apple-touch-icon" sizes="167x167" href="./icone/icona-167.png">
-<link rel="apple-touch-icon" sizes="180x180" href="./icone/icona-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icone/icona-192.png">
-
-<!-- Le schermate d'avvio di iOS.
-     iOS non ridimensiona niente: cerca l'immagine la cui misura corrisponde
-     esattamente allo schermo e all'orientamento, e se non la trova mostra una
-     pagina bianca. Da qui la fila: una coppia per ogni telefono in giro.
-     Le misure in `device-width`/`device-height` sono in punti CSS, quelle dei
-     file in pixel fisici — e' il `-webkit-device-pixel-ratio` a legarle. -->
-<link rel="apple-touch-startup-image" href="./avvio/avvio-1179x2556.png"
-      media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-2556x1179.png"
-      media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-1290x2796.png"
-      media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-2796x1290.png"
-      media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-1170x2532.png"
-      media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-2532x1170.png"
-      media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-1284x2778.png"
-      media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-2778x1284.png"
-      media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-1125x2436.png"
-      media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-2436x1125.png"
-      media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-828x1792.png"
-      media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-1792x828.png"
-      media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-750x1334.png"
-      media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
-<link rel="apple-touch-startup-image" href="./avvio/avvio-1334x750.png"
-      media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
-
-<title>Maranza Escape</title>
+<!-- La schermata di avvio dell'app installata. Senza, iOS mostra un bianco
+     pieno finche' il gioco non ha disegnato il primo fotogramma. Sono
+     fotografie della home (strumenti/genera-immagini.js): il titolo sta dove
+     lo ritrovi un attimo dopo, quando la strada gli compare dietro. -->
+<link rel="apple-touch-startup-image" href="./icone/avvio-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="./icone/avvio-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="./icone/avvio-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="./icone/avvio-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="./icone/avvio-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="./icone/avvio-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="./icone/avvio-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="./icone/avvio-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
+<!-- Il carattere arriva prima del primo fotogramma: senza, la home compare
+     un istante col carattere di sistema e poi "salta". -->
+<link rel="preload" href="./stile/caratteri/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./stile/interfaccia.css">
+<title>Maranza escape</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
     height: 100%;
     overflow: hidden;
-    /* stesso azzurro del cielo del gioco e del manifest: senza, all'avvio in
+    /* lo stesso nero dell'interfaccia e del manifest: senza, all'avvio in
        standalone si vede un lampo di un altro colore prima della strada */
-    background: #7ea6cc;
+    background: #121212;
     /* il gioco si comanda scorrendo: nessuna selezione, nessuno scroll da tocco */
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
     /* niente lampo grigio al tocco su Safari iOS */
     -webkit-tap-highlight-color: transparent;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
-
-  /* Due tele sovrapposte.
-     - #gioco    la scena, disegnata da PixiJS (WebGPU, o WebGL2 dove manca):
-                 e' quella che passa dentro luci e post-processing.
-     - #interfaccia  punteggio, pulsanti e schermate, in canvas 2D sopra tutto.
-                 Sta fuori dal post-processing apposta: una scritta sfocata
-                 dall'aberrazione cromatica non si legge piu'. */
-  #gioco, #interfaccia {
-    position: fixed;
-    top: 0;
-    left: 0;
-    display: block;
-  }
-  #gioco { z-index: 0; }
-  #interfaccia { z-index: 1; }
+  #gioco { display: block; position: fixed; inset: 0; }
 
   /* Non si vede: serve solo a misurare le zone coperte da tacca, isola
-     dinamica e barra di casa. I valori si leggono da JavaScript. */
+     dinamica e barra di casa. Le legge main.js per il contatore dei fotogrammi. */
   #sicurezza {
     position: fixed;
     top: 0;
@@ -108,8 +69,133 @@
 </head>
 <body>
   <canvas id="gioco"></canvas>
-  <canvas id="interfaccia"></canvas>
   <div id="sicurezza"></div>
+
+  <!-- L'interfaccia. Sta tutta in pagina fin dall'inizio: quale schermata si
+       vede lo decide il foglio di stile leggendo data-stato, che interfaccia.js
+       copia da mondo.stato a ogni fotogramma. -->
+  <div id="interfaccia" data-stato="attesa">
+
+    <!-- in corsa -->
+    <div class="hud">
+      <div class="hud-sinistra">
+        <div class="adesivo hud-punti" data-campo="punti">0</div>
+        <div class="hud-riga">
+          <div class="etichetta-acida hud-monete" data-campo="scatola-monete"><span class="moneta" aria-hidden="true"></span><span data-campo="monete">0</span></div>
+          <div class="etichetta-nera" data-campo="metri">0 m</div>
+        </div>
+        <div class="hud-poteri">
+          <span class="segno potere scudo" data-potere="scudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"></path></svg></span>
+          <span class="segno potere scatto" data-potere="scatto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span>
+          <span class="segno potere calamita" data-potere="calamita"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg></span>
+          <span class="segno potere madonnina" data-potere="madonnina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"></path></svg></span>
+        </div>
+      </div>
+      <div class="hud-destra">
+        <button class="adesivo pulsante-tondo" data-azione="pausa" aria-label="Pausa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2"></rect><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"></rect></svg>
+        </button>
+        <div class="distacco" data-campo="distacco" role="img" aria-label="Distacco">
+          <span class="tacca"></span><span class="tacca"></span><span class="tacca"></span>
+        </div>
+        <div class="etichetta-nera piccola">distacco</div>
+      </div>
+    </div>
+
+    <!-- l'avviso quando si prende un potere: ricompare a ogni presa -->
+    <div class="avviso" data-campo="avviso" aria-live="polite">
+      <div class="adesivo avviso-titolo" data-campo="avviso-titolo"></div>
+      <div class="etichetta-nera avviso-sotto" data-campo="avviso-sotto"></div>
+    </div>
+
+    <!-- home -->
+    <section class="schermata home" aria-label="Maranza escape">
+      <h1 class="titolo">
+        <span class="adesivo acido storto-sx">Maranza</span>
+        <span class="adesivo storto-dx">Escape</span>
+      </h1>
+      <p class="etichetta-nera sottotitolo">Ti inseguono. Non farti prendere il portafoglio</p>
+      <div class="bollino-record" data-campo="bollino-record">
+        <span>Record</span><b data-campo="record">0</b>
+      </div>
+      <div class="pulsantiera">
+        <button class="adesivo acido pulsante grande respira" data-azione="parti">Scappa</button>
+        <button class="adesivo pulsante" data-azione="istruzioni">Come si gioca</button>
+      </div>
+    </section>
+
+    <!-- come si gioca -->
+    <section class="schermata istruzioni" aria-label="Come si gioca">
+      <div class="foglio">
+        <h2 class="adesivo acido titolo-pagina storto-sx">Come si gioca</h2>
+
+        <h3>Si scappa così</h3>
+        <ul class="gesti">
+          <li><span class="segno gesto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"></path></svg></span><span><b>a lato</b> cambi corsia</span></li>
+          <li><span class="segno gesto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3M5 10l7-7 7 7"></path></svg></span><span><b>in alto</b> salti</span></li>
+          <li><span class="segno gesto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 14l7 7 7-7"></path></svg></span><span><b>in basso</b> ti abbassi</span></li>
+        </ul>
+
+        <h3>Chi ti vuole fermare</h3>
+        <ul class="voci compatte">
+          <li><b>Buche e aiuole del sindaco</b>: si saltano</li>
+          <li><b>Maranza in monopattino</b>, contromano: cambi corsia</li>
+          <li><b>Ponticelli</b>: ti abbassi e passi sotto</li>
+          <li><b>Arco della Pace</b>: solo dal buco in mezzo</li>
+        </ul>
+
+        <h3>Tre errori e ti prendono</h3>
+        <div class="regola">
+          <div class="distacco" aria-hidden="true"><span class="tacca"></span><span class="tacca"></span><span class="tacca" data-vuota></span></div>
+          <p>Ogni errore ti mangia un terzo del distacco, e non lo riprendi. Più vai avanti, più stringe.</p>
+        </div>
+
+        <h3>I poteri</h3>
+        <ul class="voci">
+          <li><span class="segno potere scudo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"></path></svg></span><span><b>Scudo</b>: un poliziotto ti affianca e si mangia un errore</span></li>
+          <li><span class="segno potere scatto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span><span><b>Car sharing</b>: velocissimo, e passi attraverso tutto</span></li>
+          <li><span class="segno potere calamita"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg></span><span><b>Carta di credito</b>: le monete vengono da te</span></li>
+          <li><span class="segno potere spritz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-6 8zM12 12v7M8 20h8"></path><circle cx="17.5" cy="5" r="2.5"></circle></svg></span><span><b>Spritz</b>: ti ridà una vita</span></li>
+          <li><span class="segno potere madonnina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"></path></svg></span><span><b>Madonnina</b>: dieci secondi al triplo, e nessuno ti tocca</span></li>
+        </ul>
+      </div>
+      <div class="pulsantiera">
+        <button class="adesivo acido pulsante" data-azione="chiudi-istruzioni">Ho capito</button>
+      </div>
+    </section>
+
+    <!-- pausa -->
+    <section class="schermata pausa" aria-label="Pausa">
+      <h2 class="adesivo titolo-schermata storto-sx">Pausa</h2>
+      <div class="adesivo punteggio-grande" data-campo="punti-pausa">0</div>
+      <p class="riassunto"><span class="etichetta-nera" data-campo="metri-pausa">0 m</span><span class="etichetta-nera" data-campo="monete-pausa">0 monete</span></p>
+      <div class="pulsantiera">
+        <button class="adesivo acido pulsante grande" data-azione="riprendi">Riprendi</button>
+        <button class="adesivo pulsante" data-azione="home">Torna alla home</button>
+      </div>
+    </section>
+
+    <!-- la Madonnina: il disegno e i raggi li fa il canvas, qui solo le parole -->
+    <section class="schermata apparizione" aria-label="La Madonnina">
+      <h2 class="adesivo oro titolo-schermata storto-sx">La Madonnina</h2>
+      <p class="etichetta-nera">dieci secondi che non ti prende nessuno</p>
+    </section>
+
+    <!-- fine partita -->
+    <section class="schermata fine" aria-label="Partita finita">
+      <h2 class="adesivo rosso titolo-schermata enorme storto-sx">Preso</h2>
+      <p class="grido" data-campo="grido">Ti hanno fatto il portafoglio</p>
+      <p class="causa" data-campo="causa"></p>
+      <div class="adesivo punteggio-grande" data-campo="punti-fine">0</div>
+      <p class="riassunto"><span class="etichetta-nera" data-campo="metri-fine">0 m</span><span class="etichetta-nera" data-campo="monete-fine">0 monete</span></p>
+      <div class="bollino-esito" data-campo="esito"></div>
+      <div class="pulsantiera differita">
+        <button class="adesivo acido pulsante grande" data-azione="riprova">Riprova</button>
+        <button class="adesivo pulsante" data-azione="home">Torna alla home</button>
+      </div>
+    </section>
+  </div>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

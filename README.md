@@ -8,7 +8,8 @@ Verticale, e si corre sotto l'Arco della Pace. Un omino bianco scappa da un bran
 di maranza col cappellino, il borsello a tracolla e il coltello in mano: si saltano
 le buche, si schivano i monopattini cambiando corsia e ci si abbassa sotto i
 lampioni caduti.
-HTML5 Canvas e JavaScript vanilla, nessuna dipendenza da installare.
+HTML5 Canvas e JavaScript vanilla, nessuna dipendenza da installare. La strada e'
+disegnata nel canvas; punteggio, schermate e pulsanti sono HTML e CSS sopra di lei.
 
 E' pensato per stare sulla schermata Home di un iPhone: manifest, icone,
 funzionamento senza rete e schermo che non si spegne mentre giochi.
@@ -28,8 +29,8 @@ gesto proprio dell'ostacolo e' quello che funziona **sempre**, anche quando
 l'ostacolo prende tutta la strada.
 
 Il **pulsante di pausa** sta in alto a destra: ferma tutto, orologio compreso, e i
-secondi che restano ai bonus non scorrono. Si riprende toccando il pulsante, o
-toccando lo schermo. Il gioco si mette in pausa **da solo** quando l'app finisce in
+secondi che restano ai bonus non scorrono. Si riprende con **Riprendi**, o toccando
+lo schermo. Il gioco si mette in pausa **da solo** quando l'app finisce in
 secondo piano: chi risponde a una chiamata non deve tornare e trovarsi morto.
 
 Dalla schermata iniziale si apre **come si gioca**, che spiega i gesti, gli ostacoli
@@ -101,6 +102,38 @@ copre diciannove metri, e con meno spazio si atterrerebbe dentro l'ostacolo dopo
 
 Il record e' salvato nel browser di questo telefono e non va da nessun'altra parte.
 
+## L'aspetto
+
+La versione 5 ha cambiato faccia, non regole. Tutto quello che non e' strada segue
+un segno solo, l'**adesivo**: bordo nero spesso, ombra netta spostata in basso a
+destra, niente sfumature, e qualche pezzo appena storto, come attaccato di fretta. Lo
+hanno il titolo, i pulsanti, il punteggio, i poteri in corsa, l'avviso che compare
+quando ne prendi uno e l'icona dell'app.
+
+| Ruolo | Colore | Dove |
+| --- | --- | --- |
+| inchiostro | `#121212` | bordi, ombre, fondi delle schermate, sfondo dell'app |
+| carta | `#FFFFFF` | testo, adesivi neutri |
+| verde acido | `#C8FF2E` | l'azione: il pulsante che si preme, il titolo, le monete raccolte |
+| rosso | `#FF3B3B` | il pericolo: "Preso", l'ultima tacca del distacco |
+| scudo, scatto, calamita, spritz, Madonnina | `#5CB8FF`, `#FF8A3D`, `#C3A8FF`, `#FF6B4A`, `#FFE14D` | ogni potere ha il suo colore, uguale in strada, nel pannello e nell'avviso |
+
+Il nero domina, il verde acido e' l'unico colore d'azione, gli altri servono a
+riconoscere qualcosa e non a decorare. Il carattere e' **Bricolage Grotesque**,
+variabile, salvato in `stile/caratteri/` (licenza OFL accanto): in corsa si legge
+stretto e pesante, nelle spiegazioni largo e normale. Niente si scarica da fuori,
+quindi il gioco resta uguale anche senza rete.
+
+Le misure sono scritte in pixel di un iPhone largo 393 e moltiplicate per `--u`, che
+cresce sugli schermi grandi con la stessa formula della versione precedente: le
+proporzioni restano quelle disegnate. Ogni cosa che tocca un bordo legge i margini
+di sicurezza, cosi' nulla finisce sotto l'isola dinamica o la barra di casa.
+
+Quale schermata si vede lo decide il foglio di stile, non il codice: `interfaccia.js`
+copia lo stato della partita nell'attributo `data-stato` e il CSS accende la
+schermata giusta. I pulsanti chiamano le stesse funzioni dei tasti, quindi un
+pulsante non puo' fare niente che da tastiera non si potrebbe fare.
+
 ## Installarla sull'iPhone
 
 Il gioco e' fatto di file statici, non serve nessuna build: si pubblica la radice
@@ -108,8 +141,9 @@ del progetto e la si aggiunge alla Home.
 
 1. Crea un repository **pubblico** su GitHub (Pages e' gratuito solo sui pubblici).
 2. `git remote add origin <url>` e `git push -u origin main`.
-3. Su GitHub: **Settings -> Pages**, sorgente **Deploy from a branch**, ramo `main`,
-   cartella `/ (root)`. Dopo un minuto il gioco e' online.
+3. Su GitHub: **Settings -> Pages**, sorgente **GitHub Actions**. Da li' in poi ogni
+   push su `main` passa da `.github/workflows/pubblica.yml`: esegue i test in un
+   browser vero e, se passano, pubblica. Dopo un paio di minuti il gioco e' online.
 4. Sul telefono, apri l'indirizzo in **Safari** (non in Chrome: solo Safari puo'
    aggiungere alla schermata Home su iOS).
 5. Tocca **Condividi** e poi **Aggiungi a Home**.
@@ -123,95 +157,86 @@ Tutti i percorsi del progetto sono relativi (`./src/...`, `start_url: "./"`), qu
 funziona anche quando il sito non sta nella radice del dominio, come succede appunto
 su GitHub Pages.
 
-> **A ogni pubblicazione cambia `VERSIONE` in `sw.js`.** E' quello che manda in
-> pensione la cache precedente: senza, chi ha gia' aperto il gioco continuerebbe a
-> vedere la versione vecchia.
+> **`VERSIONE` in `sw.js` e' cio' che manda in pensione la cache precedente**: senza
+> cambiarla, chi ha gia' aperto il gioco continuerebbe a vedere la versione vecchia.
+> La pubblicazione automatica ci attacca da sola il commit, quindi ogni pubblicazione
+> ne ha una nuova. Chi pubblica a mano, da un ramo, la deve cambiare lui.
 
 ## Come si avvia sul computer
 
-Doppio clic su **`avvia_maranza.bat`**: installa quel che manca, accende il server e
-apre il browser da solo. Per spegnere, si chiude quella finestra.
+Doppio clic su **`avvia_maranza.bat`**: accende il server e apre il browser da solo.
+Per spegnere, si chiude quella finestra. Per usare un'altra porta:
+`avvia_maranza.bat 8790`.
 
-A mano:
-
-```bash
-npm install
-```
+A mano, lo stesso risultato:
 
 ```bash
-npm run dev
+python dev-server.py
 ```
 
-Poi apri <http://127.0.0.1:5173/>. Serve un server perche' i moduli non si caricano da
-`file://`: aprendo `index.html` con un doppio clic si vede solo lo sfondo.
+Poi apri <http://localhost:8775/>. Serve un server perche' i moduli ES non si caricano
+da `file://`: aprendo `index.html` con un doppio clic si vede solo lo sfondo. Il
+server e' `http.server` con le intestazioni di cache disattivate, cosi' dopo una
+modifica il browser non serve la versione precedente.
 
 ### Il server di sviluppo non e' raggiungibile dalla rete
 
-Scelta voluta: ascolta **solo** su `127.0.0.1`. Non ha alcuna autenticazione e
-servirebbe tutti i file della cartella a chiunque sia collegato alla stessa Wi-Fi. Per
-giocare dal telefono si usa la versione pubblicata, non il server di sviluppo.
-
-## Come si pubblica
-
-```bash
-npm run build
-```
-
-Costruisce `dist/`, con dentro anche il service worker generato a partire da quello
-che c'e' davvero nella cartella. E' `dist/` che si pubblica, non la radice.
-
-In automatico ci pensa GitHub: `.github/workflows/pubblica.yml` costruisce e pubblica
-su GitHub Pages a ogni push sul ramo `main`. La prima volta va acceso a mano — le
-istruzioni sono in [DEPLOY.md](DEPLOY.md).
+Scelta voluta: `dev-server.py` ascolta **solo** su `127.0.0.1`. Non ha alcuna
+autenticazione e servirebbe tutti i file della cartella a chiunque sia collegato alla
+stessa Wi-Fi. Per giocare dal telefono si usa la versione pubblicata, non il server
+di sviluppo.
 
 ## Come si testa
 
+Apri <http://localhost:8775/tests.html>: la pagina esegue i test della logica pura e
+stampa l'esito (il titolo della scheda diventa `TEST OK (n)` o `TEST FALLITI (n)`).
+
+I test non hanno bisogno di Node ne' di alcun framework: `test/mini-test.js` sono una
+sessantina di righe. Ogni nuovo file di test va aggiunto all'elenco di import in
+`tests.html`.
+
+Chi ha Node puo' farli girare senza aprire niente, in un browser senza finestra: e'
+quello che fa la pubblicazione prima di mandare il gioco online.
+
 ```bash
+npm install        # una volta sola: scarica Playwright
+npx playwright install chromium
 npm test
 ```
 
-Apre `tests.html` in un browser vero e riporta l'esito a riga di comando. I test
-girano nel browser e non in Node, e non e' una scelta di comodo: meta' di quello che
-c'e' da verificare — che uno shader compili, che una LUT abbia i pixel giusti, che il
-manifest si scarichi — esiste solo dentro un browser. Ogni nuovo file di test va
-aggiunto all'elenco di import in `tests.html`.
+Aperta dal telefono, la stessa `tests.html` prova la logica dentro Safari vero.
 
-## Come si guarda
+## Guardare le schermate
 
 ```bash
-npm run scatta -- --etichetta dopo
+npm run vetrina                      # tutte, in schermate/
+node strumenti/vetrina.js --densita 1
 ```
 
-Mette in `schermate/` una serie di pose fissate, alle dimensioni di un iPhone 15 Pro.
-Le pose sono deterministiche — la citta' ha un seme costante — quindi due serie fatte
-prima e dopo una modifica si confrontano davvero, invece di somigliarsi.
+Fotografa home, istruzioni, corsa, distacco critico, pausa, apparizione e fine su un
+iPhone 15 Pro, coi margini di sicurezza veri. Lo stato lo prepara a mano con le
+funzioni del gioco: il percorso e' casuale, e aspettare correndo che esca uno scudo
+non e' riproducibile. E' Chromium e non Safari: va bene per impaginazione, colori e
+testi, non per fotogrammi e comportamento dell'app installata, che si guardano sul
+telefono.
 
-Gli stadi della grafica si possono spegnere uno per uno dalla riga d'indirizzo:
-`?strati=0` i fondali a parallasse, `?aria=0` la separazione atmosferica e la
-profondita' di campo, `?luci=0` l'illuminazione e il bloom, `?post=0` il color grading
-e i difetti d'obiettivo.
-
-## Rigenerare le icone
-
-Le icone non sono disegnate a mano: sono ricostruite con gli stessi colori del gioco,
-quindi se cambia la grafica basta rilanciare
+## Rigenerare icone e schermate di avvio
 
 ```bash
-python strumenti/genera-icone.py
+npm run immagini
 ```
+
+L'icona sta in `strumenti/icona.html`, che si apre anche a mano nel browser: l'omino
+che scappa, ritagliato come un adesivo sul verde acido. Le schermate di avvio sono
+fotografie della home vera col solo titolo, una per ogni misura di iPhone, cosi' il
+titolo sta esattamente dove lo ritrovi un attimo dopo, quando la strada gli compare
+dietro.
 
 ## Com'e' fatto
 
 Tutta la logica sta in moduli puri, senza alcun riferimento al DOM: si possono
-eseguire e testare da soli. Solo `main.js`, `input.js` e la cartella del disegno sanno
-che esiste un browser.
-
-La scena non finisce piu' su una tela sola. Il canvas 2D e' rimasto il **pennello** —
-un viale milanese fatto di quadrilateri prospettici e' molto piu' semplice da scrivere
-cosi' che da montare con migliaia di sprite — ma ogni piano di profondita' finisce
-sulla sua tela, e da li' in poi e' una texture di PixiJS: si sposta con la sua
-parallasse, prende la sua dose d'aria, riceve le luci, e alla fine passa tutta insieme
-per il color grading. Il dettaglio sta in [CLAUDE.md](CLAUDE.md).
+eseguire e testare da soli. Solo `main.js`, `input.js` e `render.js` sanno che esiste
+un browser.
 
 | File | Responsabilita' |
 | --- | --- |
@@ -225,31 +250,19 @@ per il color grading. Il dettaglio sta in [CLAUDE.md](CLAUDE.md).
 | `src/pennello.js` | le cinque forme prospettiche con cui e' disegnato tutto il mondo |
 | `src/figure.js` | persone e monopattini, di spalle e di fronte; il branco della home |
 | `src/monumenti.js` | le facciate dei monumenti, disegnate per essere riconosciute |
-| `src/pulsanti.js` | dove stanno i pulsanti, geometria condivisa fra disegno e tocco |
 | `src/mondo.js` | stato della partita e sua evoluzione: urti, raccolte, fine |
 | `src/record.js` | record personale in localStorage |
-| `src/render.js` | il pennello: dipinge la scena, un piano di profondita' per volta |
+| `src/render.js` | tutto il disegno sul canvas: la strada e cio' che ci sta sopra |
+| `src/interfaccia.js` | punteggio, schermate e pulsanti in HTML: legge il mondo, non lo cambia |
+| `src/testi.js` | come si scrivono numeri, metri e avvisi; logica pura, coi suoi test |
+| `stile/interfaccia.css` | l'aspetto dell'interfaccia: adesivi, colori, misure, animazioni |
 | `src/input.js` | dito e tastiera tradotti in comandi |
-| `src/main.js` | le due tele, ciclo di gioco, schermo sempre acceso, service worker |
+| `src/main.js` | canvas, ciclo di gioco, schermo sempre acceso, service worker |
 | `src/rng.js` | generatore deterministico, usato dalla citta' e dai test |
-| `src/grafica/applicazione.js` | accensione di PixiJS: WebGPU, e WebGL2 dove non c'e' |
-| `src/grafica/scena.js` | gli otto piani di profondita' e come si rimettono insieme |
-| `src/grafica/tela.js` | il ponte: un canvas 2D che fa da texture a uno sprite |
-| `src/grafica/tavolozza.js` | i colori dominanti e la LUT che ce li porta |
-| `src/grafica/opzioni.js` | gli interruttori per spegnere uno stadio alla volta |
-| `src/grafica/filtri/` | i filtri scritti a mano, ognuno in GLSL **e** in WGSL |
-| `src/scena/fondali.js` | le strisce ripetibili dei piani piatti |
-| `src/scena/luci.js` | chi fa luce: lampioni, fari, monete, aureole |
-| `src/scena/emissive.js` | gli aloni del bloom, dalla stessa lista |
-| `public/manifest.json` | nome, icone e `display: standalone` dell'app installata |
-| `strumenti/scatta.mjs` | screenshot iPhone 15 Pro in pose fissate |
-| `strumenti/confronto.mjs` | affianca due scatti in un'immagine sola |
-| `strumenti/prova.mjs` | esegue i test in un browser vero |
-| `strumenti/genera-icone.py` | ricostruisce le icone dalla grafica del gioco |
-
-Il service worker non e' piu' un file scritto a mano: lo genera `vite-plugin-pwa` a
-partire da quello che finisce davvero in `dist/`, cosi' l'elenco dei file da tenere in
-cache non puo' scollarsi dal gioco.
+| `sw.js` | cache dei file: e' cio' che fa funzionare il gioco senza rete |
+| `manifest.json` | nome, icone e `display: standalone` dell'app installata |
+| `strumenti/` | test senza finestra, fotografie delle schermate, icone e schermate di avvio |
+| `.github/workflows/pubblica.yml` | test e pubblicazione su GitHub Pages a ogni push su `main` |
 
 Qualche scelta che vale la pena conoscere prima di mettere le mani al codice:
 

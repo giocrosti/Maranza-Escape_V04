@@ -1,22 +1,21 @@
 # Pubblica il gioco su GitHub Pages a ogni push sul ramo principale.
 #
-# Il flusso e' quello ufficiale di GitHub per i siti costruiti: un lavoro
-# costruisce e carica l'artefatto, un secondo lo pubblica. Sono separati perche'
-# solo il secondo ha il permesso di scrivere sulle Pages, e tenere la
-# costruzione senza quel permesso vuol dire che una dipendenza compromessa non
-# puo' pubblicare niente da sola.
+# Il gioco e' fatto di file statici e non si costruisce: si provano i test, si
+# prende una copia dei file del repository e la si pubblica cosi' com'e'.
 #
-# Perche' i test girano qui: la suite apre un browser vero (Playwright), e un
-# gioco che non parte e' esattamente la cosa che non ci si accorge di aver rotto
-# finche' non lo si apre dal telefono, in giro, senza il computer davanti.
+# Due lavori separati perche' solo il secondo ha il permesso di scrivere sulle
+# Pages: una dipendenza compromessa nel primo non puo' pubblicare niente da sola.
+#
+# Perche' i test girano qui: un gioco che non parte e' esattamente la cosa che
+# non ci si accorge di aver rotto finche' non lo si apre dal telefono, in giro,
+# senza il computer davanti.
 
 name: Pubblica su GitHub Pages
 
 on:
   push:
     branches: [main]
-  # Permette di rilanciare la pubblicazione a mano dalla scheda Actions,
-  # senza dover inventare un commit.
+  # per rilanciare la pubblicazione dalla scheda Actions senza inventare un commit
   workflow_dispatch:
 
 permissions:
@@ -24,15 +23,14 @@ permissions:
   pages: write
   id-token: write
 
-# Una pubblicazione per volta. `cancel-in-progress: false` perche' interrompere
-# a meta' un caricamento sulle Pages lascia il sito in uno stato incerto:
-# meglio aspettare che finisca.
+# Una pubblicazione per volta, senza interrompere quella in corso: un
+# caricamento sulle Pages lasciato a meta' lascia il sito in uno stato incerto.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  costruisci:
+  prepara:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,30 +40,40 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Installa le dipendenze
+      - name: Installa gli strumenti
         run: npm ci
 
       - name: Prepara il browser dei test
         run: npx playwright install --with-deps chromium
 
-      # Prima si costruisce, poi si prova: la suite, se trova `dist/`, controlla
-      # anche che il pacchetto costruito parta davvero. E' un controllo che in
-      # sviluppo non si puo' fare, perche' in sviluppo quel pacchetto non esiste
-      # — ed e' esattamente li' che si era nascosto un guasto muto.
-      - name: Costruisci
-        run: npm run build
-
       - name: Esegui i test
         run: npm test
+
+      # Solo i file tracciati: niente node_modules, niente schermate rimaste
+      # in giro. tests.html va online anche lui, ed e' voluto: aperto dal
+      # telefono, prova la logica dentro Safari vero.
+      - name: Raccogli il sito
+        run: |
+          mkdir sito
+          git archive HEAD | tar -x -C sito
+          rm -rf sito/.github
+
+      # Il service worker tiene in cache la versione che ha visto; e' il nome
+      # della cache a mandarla in pensione. Attaccarci il commit vuol dire
+      # che ogni pubblicazione ne ha uno nuovo, senza ricordarsi di cambiarlo.
+      - name: Dai al service worker il nome di questo commit
+        run: |
+          sed -i "s/^const VERSIONE = '\(.*\)';/const VERSIONE = '\1-${GITHUB_SHA::7}';/" sito/sw.js
+          grep -q "^const VERSIONE = '.*-${GITHUB_SHA::7}';" sito/sw.js
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: sito
 
   pubblica:
-    needs: costruisci
+    needs: prepara
     runs-on: ubuntu-latest
     environment:
       name: github-pages

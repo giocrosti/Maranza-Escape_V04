@@ -1,0 +1,651 @@
+/* L'interfaccia di Maranza escape: tutto e' un adesivo.
+ *
+ * Il segno che torna dappertutto e' uno solo: bordo nero spesso e ombra netta,
+ * spostata in basso a destra, senza sfumatura. Lo hanno il titolo, i pulsanti,
+ * il punteggio, i poteri e l'avviso in corsa. Un colore dominante (il nero),
+ * uno solo d'azione (il verde acido); gli altri colori sono quelli dei poteri e
+ * servono a riconoscerli, non a decorare.
+ *
+ * Tutte le misure sono scritte come nella tavola di stile, cioe' in pixel di un
+ * iPhone largo 393, moltiplicati per --u. --u vale un pixel sul telefono e
+ * cresce sugli schermi grandi con la stessa formula della versione 2D
+ * (min(100vw, 62vh)): cosi' le proporzioni restano quelle disegnate. */
+
+@font-face {
+  font-family: 'Bricolage';
+  /* il file e' variabile: un solo download per tutti i pesi e le larghezze */
+  src: url('./caratteri/bricolage-grotesque.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+
+#interfaccia {
+  --inchiostro: #121212;
+  --carta: #ffffff;
+  --acido: #c8ff2e;
+  --rosso: #ff3b3b;
+  --oro: #ffe14d;
+  --moneta: #ffd23f;
+  /* i poteri: gli stessi colori che hanno in strada (render.js) */
+  --scudo: #5cb8ff;
+  --scatto: #ff8a3d;
+  --calamita: #c3a8ff;
+  --spritz: #ff6b4a;
+  --madonnina: #ffe14d;
+
+  --u: calc(min(100vw, 62vh) / 393);
+  --bordo: max(2px, calc(3 * var(--u)));
+  --ombra: calc(4 * var(--u));
+  --margine: calc(20 * var(--u));
+  /* la colonna: sul telefono e' tutto lo schermo, sul computer sta in mezzo */
+  --sinistra: max(calc(env(safe-area-inset-left, 0px) + var(--margine)), calc((100vw - 393 * var(--u)) / 2 + var(--margine)));
+  --destra: max(calc(env(safe-area-inset-right, 0px) + var(--margine)), calc((100vw - 393 * var(--u)) / 2 + var(--margine)));
+  --alto: calc(env(safe-area-inset-top, 0px) + 12 * var(--u));
+  --fondo: calc(env(safe-area-inset-bottom, 0px) + 24 * var(--u));
+
+  /* una molla per quel che entra, una caduta secca per quel che se ne va */
+  --molla: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --secca: cubic-bezier(0.4, 0, 1, 1);
+
+  position: fixed;
+  inset: 0;
+  /* Le passate del dito devono arrivare al canvas sotto, che e' chi le legge:
+     solo i pulsanti (e il foglio delle istruzioni, che scorre) riprendono i
+     tocchi. */
+  pointer-events: none;
+  font-family: 'Bricolage', system-ui, -apple-system, sans-serif;
+  color: var(--carta);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+#interfaccia [hidden] { display: none !important; }
+
+/* --- i mattoni ------------------------------------------------------------ */
+
+.adesivo {
+  background: var(--carta);
+  color: var(--inchiostro);
+  border: var(--bordo) solid var(--inchiostro);
+  box-shadow: var(--ombra) var(--ombra) 0 var(--inchiostro);
+  border-radius: calc(14 * var(--u));
+  font-weight: 800;
+}
+.adesivo.acido { background: var(--acido); }
+.adesivo.rosso { background: var(--rosso); }
+.adesivo.oro { background: var(--oro); }
+
+/* Storti di pochi gradi: abbastanza per sembrare attaccati a mano, non tanto
+   da costare fatica a leggerli. La rotazione passa da una variabile perche'
+   anche l'animazione d'entrata deve rispettarla. */
+.storto-sx { --storto: -3deg; transform: rotate(var(--storto)); }
+.storto-dx { --storto: 2deg; transform: rotate(var(--storto)); }
+
+.etichetta-nera {
+  display: inline-flex;
+  align-items: center;
+  background: var(--inchiostro);
+  color: var(--carta);
+  padding: calc(5 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(8 * var(--u));
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+  line-height: 1.2;
+}
+.etichetta-nera.piccola {
+  padding: calc(3 * var(--u)) calc(8 * var(--u));
+  border-radius: calc(6 * var(--u));
+  font-size: calc(11 * var(--u));
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pulsante {
+  pointer-events: auto;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  width: 100%;
+  height: calc(52 * var(--u));
+  border-radius: calc(16 * var(--u));
+  font-family: inherit;
+  font-size: calc(17 * var(--u));
+  font-weight: 700;
+  color: var(--inchiostro);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.pulsante.grande {
+  height: calc(62 * var(--u));
+  border-radius: calc(18 * var(--u));
+  font-size: calc(26 * var(--u));
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  box-shadow: calc(5 * var(--u)) calc(5 * var(--u)) 0 var(--inchiostro);
+}
+/* Premuto, l'adesivo si schiaccia sulla sua ombra: e' la risposta al dito,
+   e su un telefono senza vibrazione e' l'unica che c'e'. */
+.pulsante:active,
+.pulsante-tondo:active {
+  transform: translate(var(--ombra), var(--ombra));
+  box-shadow: 0 0 0 var(--inchiostro);
+  animation: none;
+}
+.pulsante:focus-visible,
+.pulsante-tondo:focus-visible {
+  outline: var(--bordo) solid var(--acido);
+  outline-offset: calc(4 * var(--u));
+}
+
+/* Il pulsante che fa partire respira piano: prende il posto della scritta che
+   lampeggiava, e dice la stessa cosa senza far pensare a un errore. */
+.respira { animation: respira 1.8s ease-in-out infinite; }
+@keyframes respira {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.pulsantiera {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  width: 100%;
+}
+
+/* L'icona di un gesto o di un potere: un quadratino colorato, l'icona in nero. */
+.segno {
+  position: relative;
+  flex: none;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  border-radius: calc(12 * var(--u));
+  border: var(--bordo) solid var(--inchiostro);
+  box-shadow: calc(3 * var(--u)) calc(3 * var(--u)) 0 var(--inchiostro);
+  background: var(--carta);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.segno svg {
+  position: relative;
+  width: 50%;
+  height: 50%;
+  fill: none;
+  stroke: var(--inchiostro);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.segno.scudo { background: var(--scudo); }
+.segno.scatto { background: var(--scatto); }
+.segno.calamita { background: var(--calamita); }
+.segno.spritz { background: var(--spritz); }
+.segno.madonnina { background: var(--madonnina); }
+
+.moneta {
+  display: inline-block;
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  border-radius: 50%;
+  background: var(--moneta);
+  border: calc(2.5 * var(--u)) solid var(--inchiostro);
+}
+
+/* Il distacco: tre tacche, una per errore che ti puoi ancora permettere. */
+.distacco { display: flex; gap: calc(5 * var(--u)); }
+.tacca {
+  width: calc(34 * var(--u));
+  height: calc(16 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: var(--acido);
+  border: var(--bordo) solid var(--inchiostro);
+  transition: background-color 0.2s;
+}
+.tacca[data-vuota] { background: rgba(255, 255, 255, 0.35); }
+/* All'ultima tacca il colore passa al rosso e lampeggia: e' la stessa cosa
+   che dicono i maranza ingranditi in fondo allo schermo, detta in alto. */
+.distacco[data-critico] .tacca:not([data-vuota]) {
+  background: var(--rosso);
+  animation: lampeggia 0.7s steps(2, jump-none) infinite;
+}
+@keyframes lampeggia {
+  from { background: var(--rosso); }
+  to { background: var(--carta); }
+}
+.distacco.urto { animation: scossa 0.42s ease-out; }
+@keyframes scossa {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(calc(-6 * var(--u))) rotate(-3deg); }
+  45% { transform: translateX(calc(5 * var(--u))) rotate(2deg); }
+  70% { transform: translateX(calc(-3 * var(--u))); }
+}
+
+/* --- le schermate --------------------------------------------------------- */
+
+/* Una schermata non si accende con display, che non si anima: resta in pagina
+   e cambia opacita' e visibility. Quel visibility non e' un dettaglio: senza,
+   i pulsanti di una schermata invisibile resterebbero cliccabili. */
+.schermata {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: calc(var(--alto) + 12 * var(--u)) var(--destra) var(--fondo) var(--sinistra);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s var(--secca), visibility 0s linear 0.18s;
+}
+#interfaccia[data-stato='attesa'] .home,
+#interfaccia[data-stato='istruzioni'] .istruzioni,
+#interfaccia[data-stato='pausa'] .pausa,
+#interfaccia[data-stato='apparizione'] .apparizione,
+#interfaccia[data-stato='finita'] .fine {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.25s ease-out, visibility 0s;
+}
+
+/* Quel che compare entra con una molla, un pezzo dopo l'altro. */
+:is(
+  #interfaccia[data-stato='attesa'] .home,
+  #interfaccia[data-stato='pausa'] .pausa,
+  #interfaccia[data-stato='apparizione'] .apparizione,
+  #interfaccia[data-stato='finita'] .fine
+) > :not(.differita) {
+  animation: entra 0.5s var(--molla) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.schermata > :nth-child(2) { --i: 1; }
+.schermata > :nth-child(3) { --i: 2; }
+.schermata > :nth-child(4) { --i: 3; }
+.schermata > :nth-child(5) { --i: 4; }
+.schermata > :nth-child(6) { --i: 5; }
+.schermata > :nth-child(7) { --i: 6; }
+@keyframes entra {
+  from { opacity: 0; transform: translateY(calc(24 * var(--u))) scale(0.9) rotate(var(--storto, 0deg)); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(var(--storto, 0deg)); }
+}
+
+/* home */
+.home .titolo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(8 * var(--u));
+  margin-top: 0;
+  font-size: calc(58 * var(--u));
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.home .titolo .adesivo {
+  padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(2 * var(--u));
+  box-shadow: calc(5 * var(--u)) calc(5 * var(--u)) 0 var(--inchiostro);
+}
+.home .titolo .storto-dx { margin-left: calc(34 * var(--u)); }
+.home .sottotitolo {
+  --storto: -1deg;
+  transform: rotate(var(--storto));
+  margin-top: calc(16 * var(--u));
+  font-size: calc(14 * var(--u));
+}
+.bollino-record {
+  --storto: 9deg;
+  position: absolute;
+  right: calc(var(--destra) + 4 * var(--u));
+  bottom: calc(var(--fondo) + 152 * var(--u));
+  width: calc(92 * var(--u));
+  height: calc(92 * var(--u));
+  border-radius: 50%;
+  background: var(--carta);
+  color: var(--inchiostro);
+  border: var(--bordo) solid var(--inchiostro);
+  box-shadow: var(--ombra) var(--ombra) 0 var(--inchiostro);
+  transform: rotate(var(--storto));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+.bollino-record span {
+  font-size: calc(11 * var(--u));
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bollino-record b {
+  font-size: calc(22 * var(--u));
+  font-weight: 800;
+  font-stretch: 75%;
+}
+.home .pulsantiera { margin-top: auto; }
+
+/* come si gioca */
+.istruzioni {
+  background: rgba(18, 18, 18, 0.94);
+  padding-top: calc(var(--alto) + 4 * var(--u));
+}
+.foglio {
+  pointer-events: auto;
+  /* Se il telefono e' basso il foglio scorre: la sfumatura in fondo dice che
+     sotto c'e' dell'altro, senza bisogno di scriverlo. */
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+  touch-action: pan-y;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  /* lo spazio per l'ombra degli adesivi, che altrimenti verrebbe tagliata */
+  padding: calc(10 * var(--u)) calc(8 * var(--u)) calc(16 * var(--u)) calc(4 * var(--u));
+}
+.titolo-pagina {
+  display: inline-block;
+  padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(2 * var(--u));
+  font-size: calc(32 * var(--u));
+  font-stretch: 75%;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.istruzioni h3 {
+  margin: calc(16 * var(--u)) 0 calc(8 * var(--u));
+  font-size: calc(12 * var(--u));
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+.voci {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+}
+/* i tre gesti in fila: sono tre varianti della stessa mossa */
+.gesti {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(10 * var(--u));
+}
+.gesti li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(8 * var(--u));
+  font-size: calc(14 * var(--u));
+  line-height: 1.25;
+  font-weight: 500;
+}
+.gesti b { display: block; font-weight: 800; }
+.voci li {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  font-size: calc(14.5 * var(--u));
+  line-height: 1.35;
+  font-weight: 500;
+}
+.voci b { font-weight: 800; }
+.voci.compatte { gap: 0; }
+.voci.compatte li {
+  display: block;
+  padding: calc(5 * var(--u)) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.voci.compatte li:last-child { border-bottom: 0; }
+/* sul fondo nero il bordo nero sparirebbe: qui l'adesivo ha il bordo bianco */
+.istruzioni .segno {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border-color: var(--carta);
+  box-shadow: none;
+}
+.istruzioni .tacca { border-color: var(--carta); }
+.regola {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  font-size: calc(14.5 * var(--u));
+  line-height: 1.35;
+  font-weight: 500;
+}
+.regola .tacca { width: calc(22 * var(--u)); }
+.istruzioni .pulsantiera { margin-top: calc(14 * var(--u)); }
+#interfaccia[data-stato='istruzioni'] .foglio > * {
+  animation: entra 0.45s var(--molla) both;
+}
+
+/* pausa, apparizione e fine: una colonna centrata coi pulsanti in fondo */
+.pausa,
+.fine {
+  align-items: center;
+  text-align: center;
+  gap: calc(14 * var(--u));
+}
+.pausa { background: rgba(18, 18, 18, 0.55); }
+.fine { background: rgba(18, 18, 18, 0.62); }
+.pausa > :first-child,
+.fine > :first-child { margin-top: auto; }
+.pausa .pulsantiera,
+.fine .pulsantiera { margin-top: auto; }
+
+.titolo-schermata {
+  padding: calc(4 * var(--u)) calc(18 * var(--u)) calc(2 * var(--u));
+  font-size: calc(56 * var(--u));
+  font-stretch: 75%;
+  line-height: 1.05;
+  text-transform: uppercase;
+  box-shadow: calc(5 * var(--u)) calc(5 * var(--u)) 0 var(--inchiostro);
+}
+.titolo-schermata.enorme { font-size: calc(80 * var(--u)); margin-bottom: calc(6 * var(--u)); }
+.punteggio-grande {
+  margin-top: calc(8 * var(--u));
+  padding: calc(4 * var(--u)) calc(20 * var(--u)) calc(2 * var(--u));
+  font-size: calc(60 * var(--u));
+  font-stretch: 75%;
+  line-height: 1.05;
+}
+.riassunto { display: flex; gap: calc(8 * var(--u)); justify-content: center; }
+.grido {
+  font-size: calc(21 * var(--u));
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+.causa {
+  margin-top: calc(-8 * var(--u));
+  font-size: calc(15 * var(--u));
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+.bollino-esito {
+  padding: calc(5 * var(--u)) calc(12 * var(--u));
+  border-radius: calc(8 * var(--u));
+  font-size: calc(13 * var(--u));
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--inchiostro);
+  color: var(--carta);
+}
+.bollino-esito[data-nuovo='si'] {
+  --storto: 4deg;
+  transform: rotate(var(--storto));
+  background: var(--acido);
+  color: var(--inchiostro);
+  border: var(--bordo) solid var(--inchiostro);
+  box-shadow: calc(3 * var(--u)) calc(3 * var(--u)) 0 var(--inchiostro);
+}
+/* I pulsanti della fine arrivano dopo: prima c'e' il tempo di leggere come e'
+   andata, e il dito che stava scorrendo non riparte per sbaglio. */
+.fine .pulsantiera {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc(16 * var(--u)));
+  transition: opacity 0.25s ease-out, transform 0.35s var(--molla), visibility 0s linear 0.25s;
+}
+#interfaccia[data-pronto] .fine .pulsantiera {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.25s ease-out, transform 0.35s var(--molla), visibility 0s;
+}
+
+.apparizione {
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(12 * var(--u));
+  padding-bottom: calc(var(--fondo) + 22vh);
+}
+.apparizione .titolo-schermata { font-size: calc(46 * var(--u)); }
+
+/* --- in corsa ------------------------------------------------------------- */
+
+.hud {
+  position: absolute;
+  top: var(--alto);
+  left: var(--sinistra);
+  right: var(--destra);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0s linear 0.15s;
+}
+#interfaccia[data-stato='in-gioco'] .hud,
+#interfaccia[data-stato='apparizione'] .hud {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.2s, visibility 0s;
+}
+/* durante l'apparizione non si mette in pausa: dura due secondi e basta */
+#interfaccia[data-stato='apparizione'] .pulsante-tondo { visibility: hidden; }
+
+.hud-sinistra,
+.hud-destra {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+}
+.hud-sinistra { align-items: flex-start; }
+.hud-destra { align-items: flex-end; gap: calc(12 * var(--u)); }
+.hud-punti {
+  padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(2 * var(--u));
+  font-size: calc(44 * var(--u));
+  font-stretch: 75%;
+  line-height: 1.05;
+}
+.hud-riga { display: flex; gap: calc(8 * var(--u)); }
+.hud-riga .etichetta-nera { height: calc(32 * var(--u)); }
+.etichetta-acida {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(32 * var(--u));
+  padding: 0 calc(12 * var(--u)) 0 calc(8 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: var(--acido);
+  color: var(--inchiostro);
+  border: var(--bordo) solid var(--inchiostro);
+  box-shadow: calc(3 * var(--u)) calc(3 * var(--u)) 0 var(--inchiostro);
+  font-size: calc(17 * var(--u));
+  font-weight: 800;
+}
+.hud-monete.scatta { animation: scatta 0.22s ease-out; }
+@keyframes scatta {
+  40% { transform: scale(1.14); }
+}
+
+.hud-poteri { display: flex; gap: calc(10 * var(--u)); margin-top: calc(2 * var(--u)); }
+.hud-poteri .segno:not([data-attivo]) { display: none; }
+.hud-poteri .segno[data-attivo] { animation: entra 0.4s var(--molla) both; }
+/* Il tempo che resta: la parte gia' passata si scurisce dall'alto, come un
+   bicchiere che si svuota. Lo scudo non ha tempo: dura fino al primo urto. */
+.hud-poteri .segno::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc((1 - var(--rimasto, 1)) * 100%);
+  background: rgba(18, 18, 18, 0.32);
+}
+
+.pulsante-tondo {
+  pointer-events: auto;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  width: calc(50 * var(--u));
+  height: calc(50 * var(--u));
+  border-radius: calc(14 * var(--u));
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.pulsante-tondo svg { width: 46%; height: 46%; fill: var(--inchiostro); }
+
+/* l'avviso: un adesivo sbattuto in mezzo alla strada, che poi se ne va */
+.avviso {
+  position: absolute;
+  top: 31%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  opacity: 0;
+}
+#interfaccia:not([data-stato='in-gioco']) .avviso { visibility: hidden; }
+.avviso.mostra { animation: avviso 1.7s var(--molla) forwards; }
+@keyframes avviso {
+  0% { opacity: 0; transform: scale(1.7); }
+  12% { opacity: 1; transform: scale(1); }
+  78% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(calc(-24 * var(--u))); }
+}
+.avviso-titolo {
+  transform: rotate(-4deg);
+  padding: calc(4 * var(--u)) calc(16 * var(--u)) calc(2 * var(--u));
+  font-size: calc(40 * var(--u));
+  font-stretch: 75%;
+  line-height: 1.05;
+  text-transform: uppercase;
+  box-shadow: calc(5 * var(--u)) calc(5 * var(--u)) 0 var(--inchiostro);
+}
+.avviso-sotto { transform: rotate(1deg); font-size: calc(14 * var(--u)); }
+.avviso[data-tipo='scudo'] .avviso-titolo { background: var(--scudo); }
+.avviso[data-tipo='scatto'] .avviso-titolo { background: var(--scatto); }
+.avviso[data-tipo='calamita'] .avviso-titolo { background: var(--calamita); }
+.avviso[data-tipo='spritz'] .avviso-titolo { background: var(--spritz); }
+
+/* Chi ha chiesto meno movimento lo ottiene: niente molle, niente respiro,
+   niente scosse. L'avviso resta, ma compare e sparisce e basta. */
+@media (prefers-reduced-motion: reduce) {
+  #interfaccia *,
+  #interfaccia *::after {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
+  }
+  #interfaccia .avviso.mostra { animation: avviso-piano 1.7s linear forwards !important; }
+  @keyframes avviso-piano {
+    0%, 80% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}

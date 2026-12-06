@@ -3,20 +3,15 @@ import {
   creaBuca,
   creaAiuola,
   creaMonopattino,
-  creaPortale,
+  creaPonticello,
   creaArco,
-  creaTram,
-  spintaPerAvvicinamento,
-  VELOCITA_MONOPATTINO,
-  VELOCITA_TRAM,
-  META_BINARI,
   prendeIlCorridore,
   corsieOstacolo,
   lasciaUnaCorsiaLibera,
   sovrapposto,
   profiloBuca,
 } from '../src/ostacoli.js';
-import { CORSIE, VELOCITA_INIZIALE } from '../src/costanti.js';
+import { CORSIE } from '../src/costanti.js';
 import { creaCorridore, salta, scivola, avanzaCorridore } from '../src/corridore.js';
 
 function inVolo(corsia = 1) {
@@ -59,11 +54,17 @@ test('il monopattino si evita solo cambiando corsia', () => {
   assert(!prendeIlCorridore(monopattino, creaCorridore(2), 0), 'anche dall altro lato');
 });
 
-test('sotto il portale si passa solo abbassandosi', () => {
-  const portale = creaPortale(0);
-  assert(prendeIlCorridore(portale, creaCorridore(1), 0), 'in piedi lo si prende in pieno');
-  assert(prendeIlCorridore(portale, inVolo(1), 0), 'saltare peggiora le cose');
-  assert(!prendeIlCorridore(portale, abbassato(1), 0), 'abbassati ci si passa sotto');
+test('sotto il ponticello si passa solo abbassandosi', () => {
+  const ponticello = creaPonticello(0, 0, 3);
+  assert(prendeIlCorridore(ponticello, creaCorridore(1), 0), 'in piedi lo si prende in pieno');
+  assert(prendeIlCorridore(ponticello, inVolo(1), 0), 'saltare peggiora le cose');
+  assert(!prendeIlCorridore(ponticello, abbassato(1), 0), 'abbassati ci si passa sotto');
+});
+
+test('un ponticello corto si evita anche di lato', () => {
+  const ponticello = creaPonticello(0, 2, 1);
+  assert(prendeIlCorridore(ponticello, creaCorridore(2), 0));
+  assert(!prendeIlCorridore(ponticello, creaCorridore(1), 0), 'in un altra corsia non tocca');
 });
 
 test('l aiuola del sindaco si scavalca, come una buca', () => {
@@ -163,66 +164,4 @@ test('a meta cambio di corsia si viene presi da tutte e due le corsie', () => {
   corridore.posizione = 1.5;
   assert(prendeIlCorridore(creaMonopattino(0, 1), corridore, 0), 'quella che si sta lasciando');
   assert(prendeIlCorridore(creaMonopattino(0, 2), corridore, 0), 'quella in cui si sta entrando');
-});
-
-// --- il tram ----------------------------------------------------------------
-
-test('il tram prende una corsia sola', () => {
-  for (const corsia of [0, 1, 2]) {
-    const tram = creaTram(200, corsia);
-    assertUguale(corsieOstacolo(tram).length, 1, 'un tram occupa la sua corsia e basta');
-    assertUguale(corsieOstacolo(tram)[0], corsia, 'e deve essere quella giusta');
-    assert(lasciaUnaCorsiaLibera(tram), 'da solo lascia due corsie libere');
-  }
-});
-
-test('il tram prende chi resta nella sua corsia, e non chi si sposta', () => {
-  const tram = creaTram(100, 1);
-  assert(prendeIlCorridore(tram, creaCorridore(1), 0), 'nella sua corsia il tram deve prendere');
-  assert(!prendeIlCorridore(tram, creaCorridore(0), 0), 'nella corsia accanto non deve prendere');
-  assert(!prendeIlCorridore(tram, creaCorridore(2), 0), 'nemmeno nell altra');
-
-  // e non lo si scavalca: e' alto quattro metri
-  const inAria = creaCorridore(1);
-  inAria.inAria = true;
-  inAria.y = 1.3;
-  assert(prendeIlCorridore(tram, inAria, 0), 'un tram non si salta');
-});
-
-test('il tram e lungo, e il suo ingombro si sente prima e dopo', () => {
-  const tram = creaTram(100, 0);
-  // il muso arriva addosso ben prima che il centro sia alla nostra altezza
-  assert(sovrapposto(tram, 8), 'a otto metri dal centro il tram e ancora addosso');
-  assert(!sovrapposto(tram, 14), 'a quattordici metri e passato');
-});
-
-test('chi viene incontro piu veloce nasce piu lontano', () => {
-  // La spinta compensa il terreno che l'ostacolo si mangia venendo verso di noi:
-  // se non crescesse con la sua velocita', il tram arriverebbe addosso con meno
-  // preavviso del monopattino, che e' il contrario di quel che serve.
-  const perMonopattino = spintaPerAvvicinamento(20, VELOCITA_MONOPATTINO);
-  const perTram = spintaPerAvvicinamento(20, VELOCITA_TRAM);
-  assert(perTram > perMonopattino, `tram ${perTram} deve superare monopattino ${perMonopattino}`);
-});
-
-test('i binari coprono tutto il viaggio del tram', () => {
-  // Il tram nasce spostato in avanti dalla spinta, ma i binari sono dipinti
-  // attorno al punto d'incontro: se la spinta uscisse dal tratto di binari, si
-  // vedrebbe un tram correre sull'asfalto nudo.
-  const tram = creaTram(300, 0);
-  const spinta = spintaPerAvvicinamento(VELOCITA_INIZIALE, VELOCITA_TRAM);
-  const nascita = tram.z + spinta;
-  assert(
-    nascita + tram.profondita / 2 < tram.binariCentro + META_BINARI,
-    'il tram nasce oltre la fine dei binari',
-  );
-});
-
-test('il portale copre sempre tutta la strada', () => {
-  // Non ha una larghezza da tirare a sorte, ed e' il motivo per cui esiste: un
-  // elemento orizzontale che copre solo una corsia deve appoggiarsi da qualche
-  // parte, e quelle spalle finivano dentro corsie che invece erano libere.
-  const portale = creaPortale(120);
-  assertUguale(corsieOstacolo(portale).length, CORSIE, 'il portale deve chiudere tutta la strada');
-  assert(!lasciaUnaCorsiaLibera(portale), 'e non deve lasciare scappatoie di lato');
 });

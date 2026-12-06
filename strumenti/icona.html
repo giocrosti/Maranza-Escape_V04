@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Icona di Maranza escape</title>
+<!--
+  L'icona del gioco, disegnata qui e fotografata da genera-immagini.js alle
+  misure che vogliono iOS e il manifest. Si apre anche a mano nel browser, per
+  vederla mentre la si cambia.
+
+  E' lo stesso segno dell'interfaccia: un adesivo ritagliato, bordo nero spesso
+  e ombra netta in basso a destra, sul verde acido che e' il colore d'azione.
+  Dentro c'e' l'omino che scappa, bianco come in strada. Niente scritte: sotto
+  l'icona iOS scrive gia' il nome, e a sessanta punti una parola non si legge.
+
+  ?maschera stringe il disegno nella zona sicura delle icone "maskable"
+  (il cerchio centrale, quattro quinti del lato): Android le ritaglia a
+  piacere, e i piedi non devono finire fuori.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #c8ff2e; overflow: hidden; }
+  svg { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- l'omino: un tratto solo, cosi' bordo e ombra lo seguono senza cuciture.
+         Il busto parte da sotto la testa: staccati, fra i due resterebbe una
+         tacca di bordo nero che a sessanta punti sembra una macchia. -->
+    <g id="corpo" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M59.5 29 L47 57" />
+      <path d="M55 38 L66 45 L75 37" />
+      <path d="M54 38 L42 42 L35 52" />
+      <path d="M47 57 L61 65 L57 81" />
+      <path d="M47 57 L41 72 L27 77" />
+    </g>
+    <!-- tre righe di velocita' dietro le spalle: e' scappare, non correre.
+         Senza ombra: con l'ombra diventano tre pillole impilate. -->
+    <g id="scia" fill="none" stroke="#121212" stroke-width="4.4" stroke-linecap="round">
+      <path d="M15 37 L26 37" />
+      <path d="M9 47.5 L23 47.5" />
+      <path d="M15 58 L25 58" />
+    </g>
+  </defs>
+  <g id="disegno">
+    <!-- l'ombra: tutto in nero, spostato in basso a destra -->
+    <g transform="translate(2.6 2.6)" stroke="#121212">
+      <use href="#corpo" stroke-width="15.5" />
+      <circle cx="61" cy="22.5" r="11.6" fill="#121212" stroke="none" />
+    </g>
+    <use href="#scia" />
+    <!-- il bordo -->
+    <g stroke="#121212">
+      <use href="#corpo" stroke-width="15.5" />
+      <circle cx="61" cy="22.5" r="11.6" fill="#121212" stroke="none" />
+    </g>
+    <!-- il bianco dell'adesivo -->
+    <g stroke="#ffffff">
+      <use href="#corpo" stroke-width="9.5" />
+      <circle cx="61" cy="22.5" r="8.6" fill="#ffffff" stroke="none" />
+    </g>
+  </g>
+</svg>
+<script>
+  // Il disegno, ombra compresa, occupa 7..85 in orizzontale e 11..91 in
+  // verticale: lo si rimette al centro, e con ?maschera lo si stringe nella
+  // zona sicura.
+  const maschera = new URLSearchParams(location.search).has('maschera');
+  const scala = maschera ? 0.72 : 0.96;
+  const cx = (7 + 85) / 2;
+  const cy = (11 + 91) / 2;
+  document.getElementById('disegno').setAttribute(
+    'transform',
+    `translate(50 50) scale(${scala}) translate(${-cx} ${-cy})`,
+  );
+</script>
+</body>
+</html>
