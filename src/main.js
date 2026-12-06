@@ -19,9 +19,27 @@ import { collegaInput, azioneDaTasto } from './input.js';
 import { leggiRecord, aggiornaRecord } from './record.js';
 import { creaInterfaccia } from './interfaccia.js';
 
-const canvas = document.getElementById('gioco');
-const ctx = canvas.getContext('2d');
+// Il canvas e il suo contesto li crea preparaCanvas, gia' della misura giusta:
+// quello scritto nella pagina fa solo da segnaposto finche' non si sa quanto e'
+// grande lo schermo.
+let canvas = document.getElementById('gioco');
+let ctx = null;
+let scollegaInput = () => {};
+const radiceInterfaccia = document.getElementById('interfaccia');
 const sicurezza = document.getElementById('sicurezza');
+
+/** Quattro modi di mettere il canvas in pagina, da provare sul telefono vero.
+ *  Su iPhone il disegno arriva a schermo sgranato anche con tutti i pixel nel
+ *  buffer: e' Safari che lo compone a densita' 1, e da Chromium non si vede.
+ *  Si cambiano dalla pausa, toccando la riga delle misure, e quello che regge
+ *  diventa l'unico. */
+const PROVE = [
+  { nome: 'fisso, livello proprio', posizione: 'fixed', livello: true, densitaMassima: 3 },
+  { nome: 'fisso', posizione: 'fixed', livello: false, densitaMassima: 3 },
+  { nome: 'nella pagina', posizione: 'absolute', livello: false, densitaMassima: 3 },
+  { nome: 'nella pagina, densit\u00e0 2', posizione: 'absolute', livello: false, densitaMassima: 2 },
+];
+let prova = 0;
 
 const mondo = creaMondo(window.innerWidth, window.innerHeight);
 // le misure vere le prende adattaCanvas, al primo fotogramma e a ogni cambio
@@ -85,36 +103,78 @@ function misuraFinestra() {
   return { larghezza: window.innerWidth, altezza: window.innerHeight };
 }
 
-/** Adatta il canvas alla finestra, ma solo se qualcosa e' cambiato davvero:
- *  riassegnare `canvas.width` azzera il contenuto, quindi non va fatto a ogni
- *  fotogramma. */
+/** Adatta il canvas alla finestra, ma solo se qualcosa e' cambiato davvero.
+ *
+ *  Quando cambia, il canvas non si ridimensiona: se ne fa uno nuovo, gia' della
+ *  misura giusta, e il contesto si chiede dopo. Ridimensionare un canvas che ha
+ *  gia' un contesto e' il caso in cui Safari puo' continuare a mostrarlo alla
+ *  densita' di prima (WebKit 256260). Succede al primo fotogramma e quando si
+ *  ruota il telefono, non durante la corsa. */
 function adattaCanvas() {
-  // Il canvas ha due dimensioni: quella CSS (punti) e quella del buffer (pixel
-  // veri). Su schermi ad alta densita' vanno tenute separate, altrimenti il
-  // disegno risulta sfocato.
-  const dpr = densitaSchermo();
+  const scelta = PROVE[prova];
+  const dpr = Math.min(densitaSchermo(), scelta.densitaMassima);
   const { larghezza, altezza } = misuraFinestra();
+  if (larghezza === 0 || altezza === 0) return;
   const larghezzaBuffer = Math.round(larghezza * dpr);
   const altezzaBuffer = Math.round(altezza * dpr);
-  if (canvas.width === larghezzaBuffer && canvas.height === altezzaBuffer) return;
+  if (
+    ctx &&
+    canvas.width === larghezzaBuffer &&
+    canvas.height === altezzaBuffer &&
+    canvas.dataset.prova === String(prova)
+  ) {
+    return;
+  }
 
-  canvas.width = larghezzaBuffer;
-  canvas.height = altezzaBuffer;
-  canvas.style.width = larghezza + 'px';
-  canvas.style.height = altezza + 'px';
-  // l'interfaccia si stende sulla stessa altezza del canvas, non su quella
-  // che dichiara la finestra: i pulsanti in fondo devono stare in fondo
-  document.documentElement.style.setProperty('--altezza-schermo', altezza + 'px');
+  const nuovo = document.createElement('canvas');
+  nuovo.id = 'gioco';
+  nuovo.dataset.prova = String(prova);
+  nuovo.width = larghezzaBuffer;
+  nuovo.height = altezzaBuffer;
+  nuovo.style.width = larghezza + 'px';
+  nuovo.style.height = altezza + 'px';
+  nuovo.style.position = scelta.posizione;
+  nuovo.style.transform = scelta.livello ? 'translateZ(0)' : 'none';
+  canvas.replaceWith(nuovo);
+  canvas = nuovo;
+  ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  scollegaInput();
+  scollegaInput = collegaInput(canvas, comandiDelDito);
+
+  // L'interfaccia sta in pagina allo stesso modo del canvas, e la pagina e'
+  // alta quanto lui: da installata Safari puo' fermare la pagina 59 punti
+  // prima del fondo dello schermo, e cio' che ci sta sotto non si vede.
+  radiceInterfaccia.style.position = scelta.posizione;
+  document.documentElement.style.setProperty('--altezza-schermo', altezza + 'px');
   ridimensionaMondo(mondo, larghezza, altezza);
   // i margini cambiano ruotando il telefono, quindi si rileggono qui
   leggiMarginiSicurezza();
-  // Le misure si possono leggere nella pausa: e' il modo di sapere, dal
-  // telefono vero, se il disegno sta usando tutti i pixel dello schermo.
-  interfaccia.diagnostica =
-    `schermo ${larghezza}\u00d7${altezza} \u00b7 densit\u00e0 ${dpr} ` +
-    `(dichiarata ${window.devicePixelRatio || 1}) \u00b7 disegno ${larghezzaBuffer}\u00d7${altezzaBuffer} \u00b7 ` +
-    `finestra ${window.innerWidth}\u00d7${window.innerHeight}`;
+  misure = { larghezza, altezza, dpr, larghezzaBuffer, altezzaBuffer };
+}
+
+let misure = null;
+
+/** Le misure che la pausa mostra in piccolo: e' il modo di sapere, dal telefono
+ *  vero, quanti pixel usa il disegno e quanto e' alta davvero la pagina. */
+function testoDiagnostica() {
+  if (!misure) return '';
+  const radice = document.documentElement;
+  const vista = window.visualViewport;
+  const m = interfaccia.margini;
+  return (
+    `prova ${prova + 1} di ${PROVE.length}: ${PROVE[prova].nome} \u00b7 tocca qui per la prossima\n` +
+    `schermo ${misure.larghezza}\u00d7${misure.altezza} \u00b7 densit\u00e0 ${misure.dpr} ` +
+    `(dichiarata ${window.devicePixelRatio || 1}) \u00b7 disegno ${misure.larghezzaBuffer}\u00d7${misure.altezzaBuffer}\n` +
+    `finestra ${window.innerWidth}\u00d7${window.innerHeight} \u00b7 pagina ${radice.clientWidth}\u00d7${radice.clientHeight} \u00b7 ` +
+    `vista ${vista ? Math.round(vista.height) : '-'} \u00b7 margini ${Math.round(m.alto)}/${Math.round(m.basso)}`
+  );
+}
+
+/** Passa al modo successivo di mettere il canvas in pagina. */
+function prossimaProva() {
+  prova = (prova + 1) % PROVE.length;
+  adattaCanvas();
 }
 
 let ultimoTempo = performance.now();
@@ -148,6 +208,7 @@ function ciclo(ora) {
     tempoContatore = 0;
   }
 
+  if (inPausa(mondo)) interfaccia.diagnostica = testoDiagnostica();
   disegnaMondo(ctx, mondo, interfaccia);
   aggiornaInterfaccia(mondo, interfaccia);
   if (interfaccia.mostraFps) disegnaFps();
@@ -202,9 +263,12 @@ const aggiornaInterfaccia = creaInterfaccia(document.getElementById('interfaccia
     if (inPausa(mondo)) commutaPausa();
   },
   home: vaiAllaHome,
+  prova: prossimaProva,
 });
 
-collegaInput(canvas, {
+// Le passate e i tocchi sul canvas. Li collega adattaCanvas, che a ogni cambio
+// di misura mette in pagina un canvas nuovo.
+const comandiDelDito = {
   azione: (azione) => {
     // Sulle istruzioni qualunque gesto chiude la pagina: non si comanda niente.
     if (mondo.stato === 'istruzioni') chiudiIstruzioni(mondo);
@@ -220,7 +284,7 @@ collegaInput(canvas, {
     else if (inPausa(mondo)) commutaPausa();
     else partenza();
   },
-});
+};
 
 window.addEventListener('keydown', (evento) => {
   if (evento.key === 'p' || evento.key === 'P' || evento.key === 'Escape') {
@@ -252,6 +316,8 @@ window.addEventListener('keydown', (evento) => {
   }
   // diagnostica a richiesta: durante una partita il contatore distrae
   if (evento.key === 'f' || evento.key === 'F') interfaccia.mostraFps = !interfaccia.mostraFps;
+  // lo stesso del tocco sulla riga delle misure, nella pausa
+  if ((evento.key === 'n' || evento.key === 'N') && inPausa(mondo)) prossimaProva();
 });
 
 // --- comportamenti da app installata ---------------------------------------
