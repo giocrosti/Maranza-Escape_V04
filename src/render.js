@@ -43,7 +43,7 @@ import {
 import {
   conFigura,
   disegnaFigura,
-  disegnaMacchinina,
+  disegnaFuoriserie,
   disegnaMadonnina,
   disegnaMaranzaDiFronte,
   disegnaMonopattinoDiLato,
@@ -51,7 +51,7 @@ import {
   disegnaMaranzaInSella,
   postiDelBranco,
   CAPPELLI,
-  SEDILE_MACCHININA,
+  SEDILE_FUORISERIE,
 } from './figure.js';
 import { disegnaFacciataMonumento, disegnaFiancoMonumento, disegnaArco } from './monumenti.js';
 import {
@@ -122,16 +122,23 @@ const COLORI = {
   poliziaLuce: '#93a2c0',
   poliziaBerretto: '#eef1f5',
   poliziaBanda: '#dbe24e',
-  macchinina: '#d8342c',
+  // il rosso delle corse, piu' acceso del rosso dei mattoni e delle auto in sosta
+  fuoriserie: '#d40000',
   // I poteri e le monete hanno gli stessi colori dell'interfaccia
   // (stile/interfaccia.css): quello che si prende in strada e' la stessa
   // cosa che poi compare nel pannello, e deve sembrarlo.
   moneta: '#ffd23f',
+  // la carta di credito: lo stesso violetto della calamita, scurito verso il
+  // basso come una carta vera (anche in index.html, nella carta in miniatura)
+  cartaScura: '#2a1466',
+  cartaMedia: '#6a3df0',
+  cartaChiara: '#b79bff',
   monetaScura: '#c99a00',
   scudo: '#5cb8ff',
   scatto: '#ff8a3d',
   calamita: '#c3a8ff',
-  madonnina: '#ffe14d',
+  // l'oro della statua (figure.js): l'alone attorno a lei e' del suo colore
+  madonnina: '#e6c150',
   spritz: '#ff6b4a',
   // il nero dei bordi degli adesivi
   inchiostro: '#121212',
@@ -1092,13 +1099,12 @@ function disegnaMonopattinoConMaranza(ctx, vista, ostacolo, z, mondo) {
  *  (index.html), in un quadrato di 24. Le icone vanno uguali in tre posti
  *  (istruzioni, strada, pannello in corsa): cosi' quando le si incontra
  *  correndo sono gia' state viste, e quando compaiono nel pannello si sa da
- *  dove vengono. */
+ *  dove vengono. La carta di credito e la Madonnina non hanno un'icona: in
+ *  strada sono l'oggetto vero, e nell'interfaccia la sua miniatura. */
 const ICONE = {
   [SCUDO]: new Path2D('M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z'),
   [SCATTO]: new Path2D('M13 2L4 14h7l-1 8 9-12h-7z'),
-  [CALAMITA]: new Path2D('M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3 10h18M7 15h4'),
   [SPRITZ]: new Path2D('M6 4h12l-6 8zM12 12v7M8 20h8M20 5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0'),
-  [MADONNINA]: new Path2D('M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z'),
 };
 
 function disegnaRaccolta(ctx, vista, raccolta, z, tempo) {
@@ -1150,11 +1156,165 @@ function disegnaRaccolta(ctx, vista, raccolta, z, tempo) {
   // stessa: e' l'unico potere che lo fa. Uno scudo che girasse sparirebbe per
   // mezzo giro ogni due secondi, che e' l'opposto di quel che deve fare.
   if (raccolta.tipo === CALAMITA) {
-    const giro = Math.max(0.12, Math.abs(Math.cos(tempo * 2.4 + raccolta.z)));
-    disegnaAdesivo(ctx, p.x, cy, lato * 1.4 * giro, lato * 0.92, colore, ICONE[CALAMITA], giro);
+    const larghezza = lato * 1.5;
+    disegnaCartaDiPagamento(ctx, p.x, cy, larghezza, larghezza / RAPPORTO_CARTA, Math.cos(tempo * 2.4 + raccolta.z));
+    return;
+  }
+
+  // La Madonnina resta la statua d'oro che sta in cima al Duomo, non un
+  // adesivo: e' la cosa piu' rara del gioco, e deve sembrare un'altra cosa.
+  if (raccolta.tipo === MADONNINA) {
+    conFigura(ctx, p.x, cy + lato * 0.5, lato * 1.05, () => disegnaMadonnina(ctx, { tempo }));
     return;
   }
   disegnaAdesivo(ctx, p.x, cy, lato, lato, colore, ICONE[raccolta.tipo], 1);
+}
+
+/** Le misure di una carta vera, 85,6 per 54 millimetri: con un altro rapporto
+ *  sembra un biglietto da visita, o un pass. */
+const RAPPORTO_CARTA = 85.6 / 54;
+
+/** Una carta di pagamento: violetta come la calamita nell'interfaccia, col
+ *  chip dorato, il simbolo del contactless, il numero e la scadenza davanti; la
+ *  banda magnetica e la firma dietro. `giro` e' il coseno della rotazione: col
+ *  segno dice quale faccia si vede, col valore quanto e' di taglio.
+ *  La banca e il circuito sono inventati: "Maranza" e "Fattura". */
+function disegnaCartaDiPagamento(ctx, cx, cy, larghezza, altezza, giro) {
+  const taglio = Math.max(0.1, Math.abs(giro));
+  const raggio = altezza * 0.09;
+
+  // l'ombra sull'aria, morbida: e' un oggetto, non un adesivo
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  riquadroTondo(ctx, cx - (larghezza * taglio) / 2 + altezza * 0.05, cy - altezza / 2 + altezza * 0.08, larghezza * taglio, altezza, raggio);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(taglio, 1);
+  const x = -larghezza / 2;
+  const y = -altezza / 2;
+  const fondo = ctx.createLinearGradient(x, y, x + larghezza, y + altezza);
+  fondo.addColorStop(0, COLORI.cartaScura);
+  fondo.addColorStop(0.55, COLORI.cartaMedia);
+  fondo.addColorStop(1, COLORI.cartaChiara);
+  ctx.fillStyle = fondo;
+  riquadroTondo(ctx, x, y, larghezza, altezza, raggio);
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // il riflesso della plastica, un taglio di luce in diagonale
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.beginPath();
+  ctx.moveTo(x + larghezza * 0.45, y);
+  ctx.lineTo(x + larghezza * 0.7, y);
+  ctx.lineTo(x + larghezza * 0.35, y + altezza);
+  ctx.lineTo(x + larghezza * 0.1, y + altezza);
+  ctx.closePath();
+  ctx.fill();
+  if (giro >= 0) disegnaFronteCarta(ctx, x, y, larghezza, altezza);
+  else disegnaRetroCarta(ctx, x, y, larghezza, altezza);
+  ctx.restore();
+  ctx.restore();
+
+  // il filo nero tutt'attorno, come le monete: sul marciapiede chiaro e sulle
+  // strisce e' lui a staccarla
+  ctx.lineWidth = Math.max(1, altezza * 0.035);
+  ctx.strokeStyle = COLORI.inchiostro;
+  riquadroTondo(ctx, cx - (larghezza * taglio) / 2, cy - altezza / 2, larghezza * taglio, altezza, Math.min(raggio, (larghezza * taglio) / 2));
+  ctx.stroke();
+}
+
+function disegnaFronteCarta(ctx, x, y, larghezza, altezza) {
+  const u = (f) => x + larghezza * f;
+  const v = (f) => y + altezza * f;
+  // sotto i venti pixel le scritte sono solo rumore: restano chip e numero
+  const leggibile = altezza >= 28;
+
+  // il chip, d'oro, coi contatti
+  const chip = ctx.createLinearGradient(u(0.1), v(0.36), u(0.26), v(0.6));
+  chip.addColorStop(0, '#f8e59a');
+  chip.addColorStop(1, '#c79a2e');
+  ctx.fillStyle = chip;
+  riquadroTondo(ctx, u(0.1), v(0.36), larghezza * 0.15, altezza * 0.23, altezza * 0.04);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(120,86,20,0.75)';
+  ctx.lineWidth = Math.max(0.5, altezza * 0.012);
+  ctx.beginPath();
+  ctx.moveTo(u(0.175), v(0.36));
+  ctx.lineTo(u(0.175), v(0.59));
+  ctx.moveTo(u(0.1), v(0.44));
+  ctx.lineTo(u(0.25), v(0.44));
+  ctx.moveTo(u(0.1), v(0.52));
+  ctx.lineTo(u(0.25), v(0.52));
+  ctx.stroke();
+
+  // il contactless: tre onde che si allargano
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = Math.max(0.6, altezza * 0.022);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i += 1) {
+    ctx.beginPath();
+    ctx.arc(u(0.29), v(0.475), altezza * (0.05 + i * 0.045), -0.75, 0.75);
+    ctx.stroke();
+  }
+
+  // Il numero intero, in quattro gruppi, come sulle carte vere: coi gruppi di
+  // mezzo coperti da puntini, a questa misura, si legge una lineetta.
+  if (leggibile) {
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    // l'allineamento lo lascia chi ha scritto prima: va rimesso ogni volta
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `600 ${altezza * 0.12}px Bricolage, system-ui, sans-serif`;
+    ['4821', '0507', '1999', '0917'].forEach((gruppo, i) => {
+      ctx.fillText(gruppo, u(0.08 + i * 0.21), v(0.69));
+    });
+    ctx.font = `800 ${altezza * 0.13}px Bricolage, system-ui, sans-serif`;
+    ctx.fillText('maranza', u(0.08), v(0.17));
+    ctx.font = `500 ${altezza * 0.075}px Bricolage, system-ui, sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillText('12/29', u(0.42), v(0.8));
+    ctx.fillText('OMINO BIANCO', u(0.1), v(0.9));
+    ctx.font = `italic 800 ${altezza * 0.12}px Bricolage, system-ui, sans-serif`;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'right';
+    ctx.fillText('FATTURA', u(0.93), v(0.87));
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let i = 0; i < 4; i += 1) ctx.fillRect(u(0.1 + i * 0.21), v(0.68), larghezza * 0.16, altezza * 0.08);
+  }
+}
+
+function disegnaRetroCarta(ctx, x, y, larghezza, altezza) {
+  // la banda magnetica, da bordo a bordo
+  ctx.fillStyle = '#121212';
+  ctx.fillRect(x, y + altezza * 0.13, larghezza, altezza * 0.2);
+  // il riquadro della firma, a righe, e il codice di sicurezza accanto
+  ctx.fillStyle = '#f1eee6';
+  ctx.fillRect(x + larghezza * 0.07, y + altezza * 0.45, larghezza * 0.6, altezza * 0.16);
+  ctx.strokeStyle = 'rgba(160,140,200,0.45)';
+  ctx.lineWidth = Math.max(0.5, altezza * 0.012);
+  for (let i = 1; i < 4; i += 1) {
+    const riga = y + altezza * (0.45 + i * 0.04);
+    ctx.beginPath();
+    ctx.moveTo(x + larghezza * 0.07, riga);
+    ctx.lineTo(x + larghezza * 0.67, riga);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x + larghezza * 0.7, y + altezza * 0.45, larghezza * 0.14, altezza * 0.16);
+  if (altezza >= 28) {
+    ctx.fillStyle = '#121212';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `italic 600 ${altezza * 0.09}px Bricolage, system-ui, sans-serif`;
+    ctx.fillText('123', x + larghezza * 0.72, y + altezza * 0.53);
+  }
+  // le righe minute delle condizioni
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  for (let i = 0; i < 2; i += 1) {
+    ctx.fillRect(x + larghezza * 0.07, y + altezza * (0.74 + i * 0.08), larghezza * (0.7 - i * 0.2), altezza * 0.035);
+  }
 }
 
 /** Un adesivo dell'interfaccia, disegnato in strada: riquadro colorato, bordo
@@ -1212,7 +1372,7 @@ function disegnaCorridore(ctx, mondo) {
   ctx.ellipse(
     suolo.x,
     suolo.y,
-    (inMacchina ? 0.7 : 0.45) * suolo.scala * stretta,
+    (inMacchina ? 0.82 : 0.45) * suolo.scala * stretta,
     0.16 * suolo.scala * stretta,
     0,
     0,
@@ -1234,15 +1394,21 @@ function disegnaCorridore(ctx, mondo) {
     if (corridore.inciampo > 0) ctx.rotate(Math.sin(corridore.inciampo * 40) * 0.12);
 
     if (inMacchina) {
-      // Durante lo scatto non si corre: si sale su una macchinina rossa. Le
+      // Durante lo scatto non si corre: si sale su una fuoriserie rossa. Le
       // gambe stanno dentro, quindi la posa e' quella seduta e parte dal
-      // sedile, non dai piedi.
-      disegnaMacchinina(ctx, { corpo: COLORI.macchinina, tempo: mondo.tempo });
-      disegnaFigura(ctx, {
-        colore: COLORI.omino,
-        luce: COLORI.ominoOmbra,
-        posa: 'seduto',
-        base: SEDILE_MACCHININA,
+      // sedile, non dai piedi. L'omino lo disegna la macchina, in mezzo fra
+      // il parabrezza e la coda, che da dietro gli coprono l'uno le spalle e
+      // l'altra i fianchi.
+      disegnaFuoriserie(ctx, {
+        corpo: COLORI.fuoriserie,
+        tempo: mondo.tempo,
+        pilota: () =>
+          disegnaFigura(ctx, {
+            colore: COLORI.omino,
+            luce: COLORI.ominoOmbra,
+            posa: 'seduto',
+            base: SEDILE_FUORISERIE,
+          }),
       });
       return;
     }

@@ -81,15 +81,21 @@ const DENSITA = Number(opzione('--densita', '2'));
         creaRaccolta('scudo', m.distanza + 9, 0, 1),
         creaRaccolta('calamita', m.distanza + 13, 2, 1),
         creaRaccolta('spritz', m.distanza + 18, 1, 1),
+        creaRaccolta('madonnina', m.distanza + 11, 2, 1),
       );
       for (let i = 0; i < 5; i++) m.percorso.raccolte.push(creaRaccolta('moneta', m.distanza + 22 + i * 3, 1, 0.6));
     });
     await scatta('3-corsa', 120);
 
+    // l'ultima tacca, e nel pannello la carta e la Madonnina al posto dello scatto
     await p.evaluate(() => {
       const m = window.mondo;
       m.errori = 2;
       m.scattoFinoA = 0;
+      m.calamitaFinoA = m.tempo + 4;
+      m.madonninaFinoA = m.tempo + 7;
+      // la statua in strada la si e' gia' vista: presa, aprirebbe l'apparizione
+      m.percorso.raccolte = m.percorso.raccolte.filter((r) => r.tipo !== 'madonnina');
     });
     await scatta('4-distacco-critico', 1600);
 
