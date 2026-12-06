@@ -62,14 +62,6 @@ export function disegnaFigura(ctx, opzioni) {
     borsello = null,
     banda = null,
     base = 0,
-    /** Da -1 a 1: quanto sta scartando di lato. Apre il braccio da quella parte
-     *  e fa svolazzare la camicia. */
-    inclinazione = 0,
-    /** Il colore della camicia. Se manca, la camicia non c'e' proprio: e' un
-     *  vestito, e i maranza hanno il loro. */
-    camicia = null,
-    /** Il colore dei pantaloni. Se manca, le gambe sono del colore del corpo. */
-    pantaloni = null,
   } = opzioni;
 
   ctx.save();
@@ -77,12 +69,6 @@ export function disegnaFigura(ctx, opzioni) {
 
   if (posa === 'scivolata') {
     disegnaAccosciato(ctx, colore, luce, cappello);
-    ctx.restore();
-    return;
-  }
-
-  if (posa === 'capriola') {
-    disegnaRaggomitolato(ctx, colore, luce, camicia, pantaloni);
     ctx.restore();
     return;
   }
@@ -104,8 +90,7 @@ export function disegnaFigura(ctx, opzioni) {
   ctx.lineJoin = 'round';
 
   // 1. gambe
-  const tinta = pantaloni || colore;
-  ctx.strokeStyle = tinta;
+  ctx.strokeStyle = colore;
   ctx.lineWidth = 0.17;
   if (posa === 'salto') {
     gambaInVolo(ctx, -1, destro, anca);
@@ -119,32 +104,11 @@ export function disegnaFigura(ctx, opzioni) {
       ctx.stroke();
     }
   } else {
-    gambaDiCorsa(ctx, -1, destro, anca, tinta, luce);
-    gambaDiCorsa(ctx, 1, sinistro, anca, tinta, luce);
+    gambaDiCorsa(ctx, -1, destro, anca, colore, luce);
+    gambaDiCorsa(ctx, 1, sinistro, anca, colore, luce);
   }
 
-  // 4. Il corpo si spezza all'anca.
-  //
-  // Cambiando corsia si inclinano **le spalle**, non tutto l'omino: i piedi
-  // restano piantati sull'asfalto e a piegarsi e' il busto, come fa chiunque
-  // scarti di lato correndo. Ruotando la figura intera — che e' come era fatto
-  // prima — le gambe partivano di traverso e sembrava che stesse cadendo, non
-  // che stesse cambiando corsia.
-  //
-  // Il perno e' l'anca, quindi si trasla li', si ruota, e si torna indietro:
-  // tutto quello che viene disegnato dopo (braccia, busto, testa) segue, le
-  // gambe sono gia' disegnate e restano dritte.
-  if (inclinazione) {
-    ctx.translate(0, anca);
-    // Segno negativo: `conFigura` specchia l'asse y per disegnare le figure
-    // con l'altezza che cresce verso l'alto, e uno specchio inverte il verso
-    // delle rotazioni. Un angolo positivo qui farebbe pendere le spalle dalla
-    // parte opposta a quella in cui si sta andando.
-    ctx.rotate(-inclinazione * Math.PI * 0.25);
-    ctx.translate(0, -anca);
-  }
-
-  // torsione: il busto si gira appena, al contrario del passo. Appena: di
+  // 4. torsione: il busto si gira appena, al contrario del passo. Appena: di
   // piu' e sembra che stia per cadere di lato invece di correre.
   if (corsa) ctx.rotate(destro * 0.02);
 
@@ -160,11 +124,8 @@ export function disegnaFigura(ctx, opzioni) {
       ctx.stroke();
     }
   } else {
-    // Il braccio dalla parte in cui si scarta si allarga per bilanciare, come
-    // fa chiunque cambi direzione di corsa. E' la meta' della leggibilita' di
-    // un cambio di corsia: l'altra meta' e' l'inclinazione del busto.
-    braccio(ctx, -1, sinistro, spalla, anca, colore, coltello, Math.max(0, -inclinazione));
-    braccio(ctx, 1, destro, spalla, anca, colore, coltello, Math.max(0, inclinazione));
+    braccio(ctx, -1, sinistro, spalla, anca, colore, coltello);
+    braccio(ctx, 1, destro, spalla, anca, colore, coltello);
   }
 
   // 2. busto
@@ -174,8 +135,6 @@ export function disegnaFigura(ctx, opzioni) {
   ctx.fillStyle = luce;
   riquadroTondo(ctx, -0.25, spalla - 0.12, 0.5, 0.16, 0.07);
   ctx.fill();
-
-  if (camicia) disegnaCamicia(ctx, spalla, anca, camicia, fase, corsa, inclinazione);
 
   // la banda rifrangente sulla schiena, per chi la divisa ce l'ha
   if (banda) {
@@ -276,24 +235,16 @@ function gambaInVolo(ctx, segno, p, anca) {
   ctx.stroke();
 }
 
-function braccio(ctx, segno, p, spalla, anca, colore, coltello, apertura = 0) {
+function braccio(ctx, segno, p, spalla, anca, colore, coltello) {
   const indietro = Math.max(0, p);
   const avanti = Math.max(0, -p);
   // Il braccio che va indietro esce bene di lato: e' l'unico dei due che si
   // vede, perche' l'altro finisce dietro il busto, ed e' quindi lui a dover
   // raccontare la bracciata.
-  //
-  // `apertura` lo stacca dal corpo e lo alza: e' il braccio che si allarga per
-  // bilanciare uno scarto di lato, e va **oltre** la bracciata normale, non al
-  // suo posto — se sostituisse il passo, il cambio di corsia sembrerebbe una
-  // posa e non un movimento.
-  // L'apertura si somma **sopra** il busto gia' inclinato di quarantacinque
-  // gradi: quello che qui sembra poco, li' e' tanto. Alla prima taratura il
-  // braccio finiva fuori dall'inquadratura.
-  const manoX = segno * (0.3 + indietro * 0.16 - avanti * 0.08 + apertura * 0.26);
-  const manoY = anca + 0.14 + indietro * 0.2 - avanti * 0.08 + apertura * 0.3;
-  const gomitoX = segno * (0.32 + indietro * 0.08 + apertura * 0.16);
-  const gomitoY = (spalla + manoY) / 2 + 0.04 + apertura * 0.06;
+  const manoX = segno * (0.3 + indietro * 0.16 - avanti * 0.08);
+  const manoY = anca + 0.14 + indietro * 0.2 - avanti * 0.08;
+  const gomitoX = segno * (0.32 + indietro * 0.08);
+  const gomitoY = (spalla + manoY) / 2 + 0.04;
 
   ctx.strokeStyle = colore;
   ctx.beginPath();
@@ -321,140 +272,6 @@ function braccio(ctx, segno, p, spalla, anca, colore, coltello, apertura = 0) {
  *  Schiacciandola verrebbe una testa ovale e le braccia spalancate, e da
  *  dietro non si capirebbe cosa sta succedendo. Alta in tutto 0,8 m, come dice
  *  ALTEZZA_OMINO_ABBASSATO. */
-/** La camicia di lino.
- *
- *  Il problema di un omino tutto bianco e' che non ha niente da guardare: e'
- *  una silhouette, e una silhouette non ha carattere. La camicia gli da' due
- *  cose che prima non aveva — una **linea di orlo** che taglia il busto e
- *  quindi una lettura di dove finisce il torso, e una falda che si muove per
- *  conto suo.
- *
- *  Il lino svolazza in ritardo sul passo, non a tempo: e' la stoffa che insegue
- *  il corpo, e se andasse a tempo sembrerebbe attaccata. Da qui lo sfasamento
- *  di mezzo passo sul seno che muove l'orlo.
- */
-function disegnaCamicia(ctx, spalla, anca, tinta, fase, corsa, inclinazione) {
-  const sventola = corsa ? Math.sin(fase - 0.9) : 0;
-  const orlo = anca + 0.1;
-
-  // il corpo della camicia
-  ctx.fillStyle = tinta;
-  ctx.beginPath();
-  ctx.moveTo(-0.26, spalla - 0.02);
-  ctx.lineTo(0.26, spalla - 0.02);
-  ctx.lineTo(0.27 + sventola * 0.03, orlo + 0.05);
-  // l'orlo: una falda che si alza da una parte e si abbassa dall'altra
-  ctx.quadraticCurveTo(
-    0.1,
-    orlo - 0.06 + sventola * 0.09,
-    0,
-    orlo - 0.02 - sventola * 0.05,
-  );
-  ctx.quadraticCurveTo(
-    -0.1,
-    orlo + 0.02 - sventola * 0.09,
-    -0.27 + sventola * 0.03,
-    orlo + 0.05,
-  );
-  ctx.closePath();
-  ctx.fill();
-
-  // La falda che si stacca dal corpo dalla parte opposta allo scarto: cambiando
-  // corsia la stoffa resta indietro, ed e' il dettaglio che fa sentire lo
-  // spostamento anche quando l'omino e' fermo in mezzo al fotogramma.
-  const coda = sventola * 0.16 - inclinazione * 0.3;
-  if (Math.abs(coda) > 0.03) {
-    ctx.fillStyle = tinta;
-    ctx.beginPath();
-    ctx.moveTo(Math.sign(coda) * 0.24, orlo + 0.04);
-    ctx.quadraticCurveTo(
-      Math.sign(coda) * 0.3 + coda,
-      orlo - 0.02,
-      Math.sign(coda) * 0.22 + coda,
-      orlo - 0.16,
-    );
-    ctx.lineTo(Math.sign(coda) * 0.2, orlo - 0.02);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // la piega centrale e il colletto: due righe, e la camicia si legge
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = 0.022;
-  ctx.beginPath();
-  ctx.moveTo(0.015, spalla - 0.04);
-  ctx.lineTo(0.015 - sventola * 0.02, orlo);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-0.16, spalla + 0.02);
-  ctx.lineTo(0.16, spalla + 0.02);
-  ctx.stroke();
-}
-
-/** Raggomitolato: la posa della capriola.
- *
- *  Non e' una palla liscia. Una palla liscia che gira si legge come una palla
- *  che gira, e basta — non si capisce che dentro c'e' qualcuno. Servono le tre
- *  cose che fanno un corpo raccolto: **la testa infilata fra le ginocchia**, le
- *  **gambe piegate** con i piedi che spuntano, e le **braccia che stringono gli
- *  stinchi**. Sono anche quelle a far vedere il verso in cui gira: senza
- *  dettagli, una rotazione non ha direzione.
- *
- *  Il disegno guarda in avanti — verso il fondo dello schermo — perche' e' li'
- *  che sta andando.
- */
-function disegnaRaggomitolato(ctx, colore, luce, camicia, pantaloni) {
-  const tinta = pantaloni || colore;
-  ctx.save();
-  ctx.translate(0, 0.42);
-
-  // la schiena: l'arco della camicia, che e' la parte piu' larga del gomitolo
-  ctx.fillStyle = camicia || colore;
-  ctx.beginPath();
-  ctx.ellipse(-0.02, 0.04, 0.4, 0.36, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // le gambe piegate, in primo piano
-  ctx.strokeStyle = tinta;
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 0.17;
-  for (const segno of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(segno * 0.06, -0.12);
-    ctx.quadraticCurveTo(segno * 0.36, -0.16, segno * 0.34, 0.14);
-    ctx.stroke();
-  }
-  // i piedi
-  ctx.fillStyle = luce;
-  for (const segno of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(segno * 0.34, 0.2, 0.1, 0.07, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // la testa, infilata in mezzo alle ginocchia
-  ctx.fillStyle = colore;
-  ctx.beginPath();
-  ctx.arc(0.06, -0.2, 0.17, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = luce;
-  ctx.beginPath();
-  ctx.arc(0.02, -0.24, 0.08, 0, Math.PI * 2);
-  ctx.fill();
-
-  // le braccia che stringono gli stinchi: sono l'ultimo strato, davanti a tutto
-  ctx.strokeStyle = colore;
-  ctx.lineWidth = 0.115;
-  for (const segno of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(segno * 0.12, -0.06);
-    ctx.quadraticCurveTo(segno * 0.34, 0.02, segno * 0.28, 0.14);
-    ctx.stroke();
-  }
-
-  ctx.restore();
-}
-
 function disegnaAccosciato(ctx, colore, luce, cappello) {
   ctx.strokeStyle = colore;
   ctx.lineCap = 'round';
@@ -1059,90 +876,54 @@ export function disegnaMonopattinoDiLato(ctx, { tinta = '#3f4a52', accento = '#6
  *  ruota sola di taglio, la pedana in larghezza, il manubrio largo e il faro
  *  acceso — ed e' il faro a dire, da lontano, che quello ti sta venendo
  *  incontro invece di scappare come te. */
-/** Il monopattino visto di faccia, in due parti.
- *
- *  Due parti perche' il manubrio sta all'altezza delle mani di chi guida, e
- *  disegnandolo tutto prima del maranza spariva dietro di lui: restava un
- *  puntino di faro e un'ombra scura, e non si capiva su cosa fosse. Adesso la
- *  pedana e la ruota si disegnano sotto, il manubrio **sopra** il guidatore.
- *
- *  E' anche il motivo per cui i tubi sono chiari e non della tinta scura di
- *  prima: il maranza e' nero, e un telaio scuro su un guidatore nero non si
- *  vede a nessuna distanza. Un monopattino che non si riconosce non e' un
- *  ostacolo, e' una sorpresa.
- */
-export function disegnaMonopattinoDiFronte(
-  ctx,
-  { tinta = '#aab4c0', accento = '#6fd18a', parte = 'tutto' } = {},
-) {
-  if (parte !== 'sopra') {
-    // ruota anteriore, di taglio
-    ctx.fillStyle = '#17191d';
-    riquadroTondo(ctx, -0.06, 0.01, 0.12, 0.3, 0.055);
-    ctx.fill();
+export function disegnaMonopattinoDiFronte(ctx, { tinta = '#3f4a52', accento = '#6fd18a' } = {}) {
+  ctx.fillStyle = '#17191d';
+  riquadroTondo(ctx, -0.055, 0.01, 0.11, 0.26, 0.05);
+  ctx.fill();
 
-    // parafango
-    ctx.fillStyle = tinta;
-    riquadroTondo(ctx, -0.1, 0.27, 0.2, 0.08, 0.035);
-    ctx.fill();
+  // parafango anteriore
+  ctx.fillStyle = tinta;
+  riquadroTondo(ctx, -0.085, 0.24, 0.17, 0.07, 0.03);
+  ctx.fill();
 
-    // Pedana larga: deve sporgere **oltre le scarpe** del guidatore, o e' come
-    // non averla disegnata. E' la stessa ragione per cui il manubrio e' piu'
-    // largo delle sue spalle — di faccia, di un monopattino si vede solo quello
-    // che esce dalla sagoma di chi ci sta sopra.
-    ctx.fillStyle = tinta;
-    riquadroTondo(ctx, -0.26, 0.08, 0.52, 0.075, 0.03);
-    ctx.fill();
-    ctx.fillStyle = accento;
-    ctx.fillRect(-0.24, 0.145, 0.48, 0.022);
+  ctx.fillStyle = tinta;
+  riquadroTondo(ctx, -0.14, 0.1, 0.28, 0.055, 0.02);
+  ctx.fill();
+  ctx.fillStyle = accento;
+  ctx.fillRect(-0.12, 0.145, 0.24, 0.014);
 
-    // il piantone
-    ctx.strokeStyle = tinta;
-    ctx.lineWidth = 0.075;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0.16);
-    ctx.lineTo(-0.015, 1.0);
-    ctx.stroke();
-  }
-
-  if (parte === 'sotto') return;
-
-  // Il manubrio, sopra a tutto: largo, chiaro, con le manopole scure alle
-  // estremita'. E' la sagoma orizzontale che fa riconoscere il mezzo da lontano.
   ctx.strokeStyle = tinta;
-  ctx.lineWidth = 0.075;
+  ctx.lineWidth = 0.055;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  // un filo di curva verso l'alto: dritto sembrava un bastone di traverso
-  ctx.moveTo(-0.46, 1.06);
-  ctx.quadraticCurveTo(0, 0.99, 0.46, 1.06);
+  ctx.moveTo(0, 0.15);
+  ctx.lineTo(-0.015, 1.0);
   ctx.stroke();
 
-  // le manopole, scure e grosse: sono i due punti che chiudono la sagoma
+  ctx.lineWidth = 0.045;
+  ctx.beginPath();
+  ctx.moveTo(-0.27, 1.03);
+  ctx.lineTo(0.24, 1.03);
+  ctx.stroke();
   ctx.fillStyle = '#1d2024';
   for (const segno of [-1, 1]) {
-    riquadroTondo(ctx, segno * 0.44 - 0.06, 1.0, 0.12, 0.12, 0.045);
+    riquadroTondo(ctx, segno * 0.24 - 0.045, 0.99, 0.09, 0.08, 0.03);
     ctx.fill();
   }
 
-  // Il faro, acceso. E' la cosa che si vede per prima e da piu' lontano: un
-  // punto chiaro su un guidatore nero si legge a trenta metri, quando della
-  // forma del mezzo non si distingue ancora niente.
-  ctx.fillStyle = 'rgba(246,239,208,0.22)';
+  // il faro, acceso: e' quello che dice che sta venendo verso di te
+  ctx.fillStyle = '#f6efd0';
   ctx.beginPath();
-  ctx.ellipse(0, 0.9, 0.3, 0.24, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0.93, 0.075, 0.06, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(250,243,214,0.55)';
+  ctx.fillStyle = 'rgba(246,239,208,0.3)';
   ctx.beginPath();
-  ctx.ellipse(0, 0.9, 0.17, 0.14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fdf7e2';
-  ctx.beginPath();
-  ctx.ellipse(0, 0.9, 0.095, 0.08, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0.93, 0.15, 0.12, 0, 0, Math.PI * 2);
   ctx.fill();
 }
 
+/** Il maranza in sella, visto di faccia: piedi sulla pedana, braccia tese al
+ *  manubrio e lo stesso sguardo storto degli altri. */
 export function disegnaMaranzaInSella(ctx, opzioni) {
   const { colore = '#24262c', luce = '#474c56', cappello = CAPPELLI[0], borsello = '#8a8f98', base = 0 } =
     opzioni;
