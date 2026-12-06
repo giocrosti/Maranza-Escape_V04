@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node strumenti/prova.js",
     "vetrina": "node strumenti/vetrina.js",
+    "studio": "node strumenti/studio.js",
     "immagini": "node strumenti/genera-immagini.js"
   },
   "devDependencies": {

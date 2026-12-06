@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Studio degli oggetti</title>
+<!--
+  Gli oggetti del gioco disegnati da soli e in grande, con le funzioni vere:
+  la fuoriserie con l'omino al volante, la carta di credito davanti e dietro,
+  la Madonnina d'oro, e le loro miniature nel pannello.
+
+  Serve perche' in strada sono piccoli e passano in fretta: per guardarne i
+  dettagli una schermata ingrandita mostra i pixel, non il disegno. Qui il
+  disegno e' fatto alla misura finale, quindi resta netto a qualunque
+  risoluzione. La foto la fa studio.js, a 2560x1440 o piu'.
+-->
+<link rel="stylesheet" href="../stile/interfaccia.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 2560px; height: 1440px; overflow: hidden; background: #121212; }
+  body { font-family: 'Bricolage', system-ui, sans-serif; color: #fff; }
+  .definizioni { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  .tavola {
+    display: grid;
+    grid-template-columns: 960px 700px 700px;
+    grid-template-rows: 640px 640px;
+    gap: 40px;
+    padding: 60px;
+  }
+  .pannello {
+    position: relative;
+    border-radius: 28px;
+    background: #4b4e54;
+    overflow: hidden;
+  }
+  .pannello.alto { grid-row: span 2; }
+  .pannello canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pannello h2 {
+    position: absolute;
+    z-index: 1;
+    top: 28px;
+    left: 28px;
+    padding: 8px 18px;
+    border-radius: 10px;
+    background: #121212;
+    color: #c8ff2e;
+    font-size: 30px;
+    font-weight: 800;
+    font-stretch: 75%;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* le miniature vere dell'interfaccia, col foglio di stile del gioco */
+  #interfaccia.tessere {
+    position: absolute;
+    inset: 0;
+    --u: 4.4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 56px;
+    padding-top: 60px;
+  }
+  .tessere .riga { display: flex; gap: 48px; }
+  /* come l'adesivo dell'apparizione: maiuscolo e stretto */
+  .tessere .adesivo { font-size: 72px; padding: 6px 30px; font-stretch: 75%; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<svg class="definizioni" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="carta-fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a1466"></stop>
+      <stop offset="0.55" stop-color="#6a3df0"></stop>
+      <stop offset="1" stop-color="#b79bff"></stop>
+    </linearGradient>
+    <linearGradient id="carta-chip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8e59a"></stop>
+      <stop offset="1" stop-color="#c79a2e"></stop>
+    </linearGradient>
+  </defs>
+</svg>
+
+<main class="tavola">
+  <section class="pannello alto"><h2>La fuoriserie dello scatto</h2><canvas data-disegno="fuoriserie"></canvas></section>
+  <section class="pannello"><h2>Carta, fronte</h2><canvas data-disegno="carta-fronte"></canvas></section>
+  <section class="pannello"><h2>Carta, retro</h2><canvas data-disegno="carta-retro"></canvas></section>
+  <section class="pannello"><h2>La Madonnina in strada</h2><canvas data-disegno="madonnina"></canvas></section>
+  <section class="pannello">
+    <h2>Nel pannello in corsa</h2>
+    <div id="interfaccia" class="tessere" data-stato="studio">
+      <div class="riga">
+        <span class="segno potere calamita"></span>
+        <span class="segno potere madonnina"></span>
+      </div>
+      <span class="adesivo oro storto-sx">La Madonnina</span>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { disegnaCartaDiPagamento, RAPPORTO_CARTA, COLORI } from '../src/render.js';
+  import { conFigura, disegnaFigura, disegnaFuoriserie, disegnaMadonnina, SEDILE_FUORISERIE } from '../src/figure.js';
+
+  // Le miniature si prendono dalla pagina del gioco, non si ricopiano: se
+  // cambiano li', qui si vede la versione nuova.
+  const gioco = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html');
+  for (const potere of ['calamita', 'madonnina']) {
+    const sorgente = gioco.querySelector(`.hud [data-potere="${potere}"] svg`);
+    document.querySelector(`.tessere .segno.${potere}`).append(document.importNode(sorgente, true));
+  }
+
+  // il carattere deve esserci prima di scrivere sulla carta
+  await Promise.all(
+    ['500', '600', '800', 'italic 800'].map((peso) => document.fonts.load(`${peso} 40px Bricolage`)),
+  );
+
+  function ombraATerra(ctx, x, y, raggioX, raggioY) {
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, raggioX, raggioY, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function alone(ctx, x, y, raggio, colore) {
+    const sfumatura = ctx.createRadialGradient(x, y, raggio * 0.1, x, y, raggio);
+    sfumatura.addColorStop(0, colore);
+    sfumatura.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = sfumatura;
+    ctx.beginPath();
+    ctx.arc(x, y, raggio, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  const disegni = {
+    fuoriserie(ctx, l, a) {
+      const metro = (l * 0.78) / 1.6;
+      const terra = a * 0.8;
+      ombraATerra(ctx, l / 2, terra, 0.82 * metro, 0.16 * metro);
+      conFigura(ctx, l / 2, terra, metro, () =>
+        disegnaFuoriserie(ctx, {
+          corpo: COLORI.fuoriserie,
+          pilota: () =>
+            disegnaFigura(ctx, { colore: COLORI.omino, luce: COLORI.ominoOmbra, posa: 'seduto', base: SEDILE_FUORISERIE }),
+        }),
+      );
+    },
+    'carta-fronte'(ctx, l, a) {
+      const larghezza = l * 0.72;
+      disegnaCartaDiPagamento(ctx, l / 2, a * 0.56, larghezza, larghezza / RAPPORTO_CARTA, 1);
+    },
+    'carta-retro'(ctx, l, a) {
+      const larghezza = l * 0.72;
+      disegnaCartaDiPagamento(ctx, l / 2, a * 0.56, larghezza, larghezza / RAPPORTO_CARTA, -1);
+    },
+    madonnina(ctx, l, a) {
+      const altezza = a * 0.66;
+      const terra = a * 0.9;
+      alone(ctx, l / 2, terra - altezza * 0.5, altezza * 0.75, COLORI.madonnina);
+      conFigura(ctx, l / 2, terra, altezza, () => disegnaMadonnina(ctx, { tempo: 0.4 }));
+    },
+  };
+
+  const densita = window.devicePixelRatio || 1;
+  for (const tela of document.querySelectorAll('canvas[data-disegno]')) {
+    const { width, height } = tela.getBoundingClientRect();
+    tela.width = Math.round(width * densita);
+    tela.height = Math.round(height * densita);
+    const ctx = tela.getContext('2d');
+    ctx.setTransform(densita, 0, 0, densita, 0, 0);
+    disegni[tela.dataset.disegno](ctx, width, height);
+  }
+  document.title = 'PRONTO';
+</script>
+</body>
+</html>

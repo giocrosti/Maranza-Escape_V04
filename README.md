@@ -215,6 +215,8 @@ Aperta dal telefono, la stessa `tests.html` prova la logica dentro Safari vero.
 ```bash
 npm run vetrina                      # tutte, in schermate/
 node strumenti/vetrina.js --densita 1
+node strumenti/vetrina.js --densita 6   # 2358x5112, per guardare i dettagli
+npm run studio                       # gli oggetti da soli, a 2560x1440
 ```
 
 Fotografa home, istruzioni, corsa, distacco critico, pausa, apparizione e fine su un
@@ -223,6 +225,11 @@ funzioni del gioco: il percorso e' casuale, e aspettare correndo che esca uno sc
 non e' riproducibile. E' Chromium e non Safari: va bene per impaginazione, colori e
 testi, non per fotogrammi e comportamento dell'app installata, che si guardano sul
 telefono.
+
+`studio` disegna da soli e in grande la fuoriserie, la carta di credito davanti e
+dietro, la Madonnina e le loro miniature nel pannello (`strumenti/studio.html`). In
+strada sono piccoli e passano in fretta, e una schermata ingrandita mostra i pixel,
+non il disegno: qui il disegno e' fatto alla misura finale e resta netto.
 
 ## Rigenerare icone e schermate di avvio
 

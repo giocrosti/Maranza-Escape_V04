@@ -74,7 +74,8 @@ const CITTA = creaCitta();
  *  Non si taglia prima, o i lampioni sparirebbero mentre li stai superando. */
 const CODA_ARREDI = -DISTANZA_CAMERA + 1.1;
 
-const COLORI = {
+// esportati per strumenti/studio.html, che disegna gli oggetti da soli e in grande
+export const COLORI = {
   cieloAlto: '#6f9dc8',
   cieloBasso: '#c8d8e2',
   foschia: '#dce6ec',
@@ -1172,14 +1173,14 @@ function disegnaRaccolta(ctx, vista, raccolta, z, tempo) {
 
 /** Le misure di una carta vera, 85,6 per 54 millimetri: con un altro rapporto
  *  sembra un biglietto da visita, o un pass. */
-const RAPPORTO_CARTA = 85.6 / 54;
+export const RAPPORTO_CARTA = 85.6 / 54;
 
 /** Una carta di pagamento: violetta come la calamita nell'interfaccia, col
  *  chip dorato, il simbolo del contactless, il numero e la scadenza davanti; la
  *  banda magnetica e la firma dietro. `giro` e' il coseno della rotazione: col
  *  segno dice quale faccia si vede, col valore quanto e' di taglio.
  *  La banca e il circuito sono inventati: "Maranza" e "Fattura". */
-function disegnaCartaDiPagamento(ctx, cx, cy, larghezza, altezza, giro) {
+export function disegnaCartaDiPagamento(ctx, cx, cy, larghezza, altezza, giro) {
   const taglio = Math.max(0.1, Math.abs(giro));
   const raggio = altezza * 0.09;
 
