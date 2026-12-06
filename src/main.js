@@ -17,7 +17,7 @@ import {
 import { disegnaMondo } from './render.js';
 import { collegaInput, azioneDaTasto } from './input.js';
 import { leggiRecord, aggiornaRecord } from './record.js';
-import { areaPausa, toccaPausa, areaIstruzioni, areaCasa, toccaRiquadro } from './pulsanti.js';
+import { creaInterfaccia } from './interfaccia.js';
 
 const canvas = document.getElementById('gioco');
 const ctx = canvas.getContext('2d');
@@ -103,6 +103,7 @@ function ciclo(ora) {
   }
 
   disegnaMondo(ctx, mondo, interfaccia);
+  aggiornaInterfaccia(mondo, interfaccia);
   if (interfaccia.mostraFps) disegnaFps();
   requestAnimationFrame(ciclo);
 }
@@ -139,30 +140,25 @@ function vaiAllaHome() {
   return true;
 }
 
-/** I pulsanti, in ordine di precedenza. Ritorna true se il tocco e' stato
- *  preso da uno di loro, cosi' non conta anche come tocco sullo schermo. */
-function pulsanteSotto(x, y) {
-  const inGiocoOFermo = mondo.stato === 'in-gioco' || inPausa(mondo);
-  if (inGiocoOFermo && toccaPausa(areaPausa(mondo.vista, interfaccia.margini), x, y)) {
-    commutaPausa();
-    return true;
-  }
-  // "torna alla home": in pausa subito, a partita finita solo dopo il ritardo
-  // che protegge dai tocchi involontari, cioe' quando compare
-  const casaVisibile = inPausa(mondo) || (mondo.stato === 'finita' && puoRiavviare(mondo));
-  if (casaVisibile && toccaRiquadro(areaCasa(mondo.vista, inPausa(mondo)), x, y)) {
-    vaiAllaHome();
-    return true;
-  }
-  if (mondo.stato === 'attesa' && toccaRiquadro(areaIstruzioni(mondo.vista), x, y)) {
-    apriIstruzioni(mondo);
-    return true;
-  }
-  return false;
-}
+// I pulsanti sono in HTML, sopra il canvas: il tocco su un pulsante arriva al
+// pulsante e non al canvas, quindi non serve piu' chiedersi se un tocco sullo
+// schermo era in realta' su un pulsante. Ognuno chiama una delle funzioni qui
+// sopra, le stesse della tastiera.
+const aggiornaInterfaccia = creaInterfaccia(document.getElementById('interfaccia'), {
+  parti: partenza,
+  riprova: partenza,
+  istruzioni: () => apriIstruzioni(mondo),
+  'chiudi-istruzioni': () => chiudiIstruzioni(mondo),
+  pausa: () => {
+    if (mondo.stato === 'in-gioco') commutaPausa();
+  },
+  riprendi: () => {
+    if (inPausa(mondo)) commutaPausa();
+  },
+  home: vaiAllaHome,
+});
 
 collegaInput(canvas, {
-  intercetta: pulsanteSotto,
   azione: (azione) => {
     // Sulle istruzioni qualunque gesto chiude la pagina: non si comanda niente.
     if (mondo.stato === 'istruzioni') chiudiIstruzioni(mondo);

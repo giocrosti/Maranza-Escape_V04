@@ -1,0 +1,14 @@
+{
+  "name": "maranza-escape",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Corsa infinita a tre corsie per Milano. Il gioco non ha dipendenze: questo file serve solo agli strumenti.",
+  "scripts": {
+    "test": "node strumenti/prova.js",
+    "vetrina": "node strumenti/vetrina.js",
+    "immagini": "node strumenti/genera-immagini.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

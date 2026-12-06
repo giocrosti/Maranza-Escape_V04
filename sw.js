@@ -9,7 +9,7 @@
  * la versione vecchia.
  */
 
-const VERSIONE = 'maranza-escape-v8';
+const VERSIONE = 'maranza-escape-v05-1';
 
 const FILE = [
   './',
@@ -18,7 +18,11 @@ const FILE = [
   './icone/icona-180.png',
   './icone/icona-192.png',
   './icone/icona-512.png',
+  './stile/interfaccia.css',
+  './stile/caratteri/bricolage-grotesque.woff2',
   './src/main.js',
+  './src/interfaccia.js',
+  './src/testi.js',
   './src/mondo.js',
   './src/render.js',
   './src/input.js',
@@ -30,7 +34,6 @@ const FILE = [
   './src/percorso.js',
   './src/inseguitori.js',
   './src/citta.js',
-  './src/pulsanti.js',
   './src/pennello.js',
   './src/figure.js',
   './src/monumenti.js',

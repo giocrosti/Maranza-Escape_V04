@@ -1,0 +1,83 @@
+# Pubblica il gioco su GitHub Pages a ogni push sul ramo principale.
+#
+# Il gioco e' fatto di file statici e non si costruisce: si provano i test, si
+# prende una copia dei file del repository e la si pubblica cosi' com'e'.
+#
+# Due lavori separati perche' solo il secondo ha il permesso di scrivere sulle
+# Pages: una dipendenza compromessa nel primo non puo' pubblicare niente da sola.
+#
+# Perche' i test girano qui: un gioco che non parte e' esattamente la cosa che
+# non ci si accorge di aver rotto finche' non lo si apre dal telefono, in giro,
+# senza il computer davanti.
+
+name: Pubblica su GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # per rilanciare la pubblicazione dalla scheda Actions senza inventare un commit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una pubblicazione per volta, senza interrompere quella in corso: un
+# caricamento sulle Pages lasciato a meta' lascia il sito in uno stato incerto.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  prepara:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installa gli strumenti
+        run: npm ci
+
+      - name: Prepara il browser dei test
+        run: npx playwright install --with-deps chromium
+
+      - name: Esegui i test
+        run: npm test
+
+      # Solo i file tracciati: niente node_modules, niente schermate rimaste
+      # in giro. tests.html va online anche lui, ed e' voluto: aperto dal
+      # telefono, prova la logica dentro Safari vero.
+      - name: Raccogli il sito
+        run: |
+          mkdir sito
+          git archive HEAD | tar -x -C sito
+          rm -rf sito/.github
+
+      # Il service worker tiene in cache la versione che ha visto; e' il nome
+      # della cache a mandarla in pensione. Attaccarci il commit vuol dire
+      # che ogni pubblicazione ne ha uno nuovo, senza ricordarsi di cambiarlo.
+      - name: Dai al service worker il nome di questo commit
+        run: |
+          sed -i "s/^const VERSIONE = '\(.*\)';/const VERSIONE = '\1-${GITHUB_SHA::7}';/" sito/sw.js
+          grep -q "^const VERSIONE = '.*-${GITHUB_SHA::7}';" sito/sw.js
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sito
+
+  pubblica:
+    needs: prepara
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblicazione.outputs.page_url }}
+    steps:
+      - id: pubblicazione
+        uses: actions/deploy-pages@v4

@@ -8,7 +8,8 @@ Verticale, e si corre sotto l'Arco della Pace. Un omino bianco scappa da un bran
 di maranza col cappellino, il borsello a tracolla e il coltello in mano: si saltano
 le buche, si schivano i monopattini cambiando corsia e ci si abbassa sotto i
 lampioni caduti.
-HTML5 Canvas e JavaScript vanilla, nessuna dipendenza da installare.
+HTML5 Canvas e JavaScript vanilla, nessuna dipendenza da installare. La strada e'
+disegnata nel canvas; punteggio, schermate e pulsanti sono HTML e CSS sopra di lei.
 
 E' pensato per stare sulla schermata Home di un iPhone: manifest, icone,
 funzionamento senza rete e schermo che non si spegne mentre giochi.
@@ -28,8 +29,8 @@ gesto proprio dell'ostacolo e' quello che funziona **sempre**, anche quando
 l'ostacolo prende tutta la strada.
 
 Il **pulsante di pausa** sta in alto a destra: ferma tutto, orologio compreso, e i
-secondi che restano ai bonus non scorrono. Si riprende toccando il pulsante, o
-toccando lo schermo. Il gioco si mette in pausa **da solo** quando l'app finisce in
+secondi che restano ai bonus non scorrono. Si riprende con **Riprendi**, o toccando
+lo schermo. Il gioco si mette in pausa **da solo** quando l'app finisce in
 secondo piano: chi risponde a una chiamata non deve tornare e trovarsi morto.
 
 Dalla schermata iniziale si apre **come si gioca**, che spiega i gesti, gli ostacoli
@@ -101,6 +102,38 @@ copre diciannove metri, e con meno spazio si atterrerebbe dentro l'ostacolo dopo
 
 Il record e' salvato nel browser di questo telefono e non va da nessun'altra parte.
 
+## L'aspetto
+
+La versione 5 ha cambiato faccia, non regole. Tutto quello che non e' strada segue
+un segno solo, l'**adesivo**: bordo nero spesso, ombra netta spostata in basso a
+destra, niente sfumature, e qualche pezzo appena storto, come attaccato di fretta. Lo
+hanno il titolo, i pulsanti, il punteggio, i poteri in corsa, l'avviso che compare
+quando ne prendi uno e l'icona dell'app.
+
+| Ruolo | Colore | Dove |
+| --- | --- | --- |
+| inchiostro | `#121212` | bordi, ombre, fondi delle schermate, sfondo dell'app |
+| carta | `#FFFFFF` | testo, adesivi neutri |
+| verde acido | `#C8FF2E` | l'azione: il pulsante che si preme, il titolo, le monete raccolte |
+| rosso | `#FF3B3B` | il pericolo: "Preso", l'ultima tacca del distacco |
+| scudo, scatto, calamita, spritz, Madonnina | `#5CB8FF`, `#FF8A3D`, `#C3A8FF`, `#FF6B4A`, `#FFE14D` | ogni potere ha il suo colore, uguale in strada, nel pannello e nell'avviso |
+
+Il nero domina, il verde acido e' l'unico colore d'azione, gli altri servono a
+riconoscere qualcosa e non a decorare. Il carattere e' **Bricolage Grotesque**,
+variabile, salvato in `stile/caratteri/` (licenza OFL accanto): in corsa si legge
+stretto e pesante, nelle spiegazioni largo e normale. Niente si scarica da fuori,
+quindi il gioco resta uguale anche senza rete.
+
+Le misure sono scritte in pixel di un iPhone largo 393 e moltiplicate per `--u`, che
+cresce sugli schermi grandi con la stessa formula della versione precedente: le
+proporzioni restano quelle disegnate. Ogni cosa che tocca un bordo legge i margini
+di sicurezza, cosi' nulla finisce sotto l'isola dinamica o la barra di casa.
+
+Quale schermata si vede lo decide il foglio di stile, non il codice: `interfaccia.js`
+copia lo stato della partita nell'attributo `data-stato` e il CSS accende la
+schermata giusta. I pulsanti chiamano le stesse funzioni dei tasti, quindi un
+pulsante non puo' fare niente che da tastiera non si potrebbe fare.
+
 ## Installarla sull'iPhone
 
 Il gioco e' fatto di file statici, non serve nessuna build: si pubblica la radice
@@ -108,8 +141,9 @@ del progetto e la si aggiunge alla Home.
 
 1. Crea un repository **pubblico** su GitHub (Pages e' gratuito solo sui pubblici).
 2. `git remote add origin <url>` e `git push -u origin main`.
-3. Su GitHub: **Settings -> Pages**, sorgente **Deploy from a branch**, ramo `main`,
-   cartella `/ (root)`. Dopo un minuto il gioco e' online.
+3. Su GitHub: **Settings -> Pages**, sorgente **GitHub Actions**. Da li' in poi ogni
+   push su `main` passa da `.github/workflows/pubblica.yml`: esegue i test in un
+   browser vero e, se passano, pubblica. Dopo un paio di minuti il gioco e' online.
 4. Sul telefono, apri l'indirizzo in **Safari** (non in Chrome: solo Safari puo'
    aggiungere alla schermata Home su iOS).
 5. Tocca **Condividi** e poi **Aggiungi a Home**.
@@ -123,9 +157,10 @@ Tutti i percorsi del progetto sono relativi (`./src/...`, `start_url: "./"`), qu
 funziona anche quando il sito non sta nella radice del dominio, come succede appunto
 su GitHub Pages.
 
-> **A ogni pubblicazione cambia `VERSIONE` in `sw.js`.** E' quello che manda in
-> pensione la cache precedente: senza, chi ha gia' aperto il gioco continuerebbe a
-> vedere la versione vecchia.
+> **`VERSIONE` in `sw.js` e' cio' che manda in pensione la cache precedente**: senza
+> cambiarla, chi ha gia' aperto il gioco continuerebbe a vedere la versione vecchia.
+> La pubblicazione automatica ci attacca da sola il commit, quindi ogni pubblicazione
+> ne ha una nuova. Chi pubblica a mano, da un ramo, la deve cambiare lui.
 
 ## Come si avvia sul computer
 
@@ -160,14 +195,42 @@ I test non hanno bisogno di Node ne' di alcun framework: `test/mini-test.js` son
 sessantina di righe. Ogni nuovo file di test va aggiunto all'elenco di import in
 `tests.html`.
 
-## Rigenerare le icone
-
-Le icone non sono disegnate a mano: sono ricostruite con gli stessi colori del gioco,
-quindi se cambia la grafica basta rilanciare
+Chi ha Node puo' farli girare senza aprire niente, in un browser senza finestra: e'
+quello che fa la pubblicazione prima di mandare il gioco online.
 
 ```bash
-python strumenti/genera-icone.py
+npm install        # una volta sola: scarica Playwright
+npx playwright install chromium
+npm test
 ```
+
+Aperta dal telefono, la stessa `tests.html` prova la logica dentro Safari vero.
+
+## Guardare le schermate
+
+```bash
+npm run vetrina                      # tutte, in schermate/
+node strumenti/vetrina.js --densita 1
+```
+
+Fotografa home, istruzioni, corsa, distacco critico, pausa, apparizione e fine su un
+iPhone 15 Pro, coi margini di sicurezza veri. Lo stato lo prepara a mano con le
+funzioni del gioco: il percorso e' casuale, e aspettare correndo che esca uno scudo
+non e' riproducibile. E' Chromium e non Safari: va bene per impaginazione, colori e
+testi, non per fotogrammi e comportamento dell'app installata, che si guardano sul
+telefono.
+
+## Rigenerare icone e schermate di avvio
+
+```bash
+npm run immagini
+```
+
+L'icona sta in `strumenti/icona.html`, che si apre anche a mano nel browser: l'omino
+che scappa, ritagliato come un adesivo sul verde acido. Le schermate di avvio sono
+fotografie della home vera col solo titolo, una per ogni misura di iPhone, cosi' il
+titolo sta esattamente dove lo ritrovi un attimo dopo, quando la strada gli compare
+dietro.
 
 ## Com'e' fatto
 
@@ -187,16 +250,19 @@ un browser.
 | `src/pennello.js` | le cinque forme prospettiche con cui e' disegnato tutto il mondo |
 | `src/figure.js` | persone e monopattini, di spalle e di fronte; il branco della home |
 | `src/monumenti.js` | le facciate dei monumenti, disegnate per essere riconosciute |
-| `src/pulsanti.js` | dove stanno i pulsanti, geometria condivisa fra disegno e tocco |
 | `src/mondo.js` | stato della partita e sua evoluzione: urti, raccolte, fine |
 | `src/record.js` | record personale in localStorage |
-| `src/render.js` | tutto il disegno sul canvas |
+| `src/render.js` | tutto il disegno sul canvas: la strada e cio' che ci sta sopra |
+| `src/interfaccia.js` | punteggio, schermate e pulsanti in HTML: legge il mondo, non lo cambia |
+| `src/testi.js` | come si scrivono numeri, metri e avvisi; logica pura, coi suoi test |
+| `stile/interfaccia.css` | l'aspetto dell'interfaccia: adesivi, colori, misure, animazioni |
 | `src/input.js` | dito e tastiera tradotti in comandi |
 | `src/main.js` | canvas, ciclo di gioco, schermo sempre acceso, service worker |
 | `src/rng.js` | generatore deterministico, usato dalla citta' e dai test |
 | `sw.js` | cache dei file: e' cio' che fa funzionare il gioco senza rete |
 | `manifest.json` | nome, icone e `display: standalone` dell'app installata |
-| `strumenti/genera-icone.py` | ricostruisce le icone dalla grafica del gioco |
+| `strumenti/` | test senza finestra, fotografie delle schermate, icone e schermate di avvio |
+| `.github/workflows/pubblica.yml` | test e pubblicazione su GitHub Pages a ogni push su `main` |
 
 Qualche scelta che vale la pena conoscere prima di mettere le mani al codice:
 

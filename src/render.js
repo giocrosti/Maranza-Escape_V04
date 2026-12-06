@@ -8,8 +8,10 @@
 //    (palazzi, alberi, auto, ostacoli) viene raccolto, ordinato per z
 //    decrescente e solo allora passato al pennello.
 // 2. **Le forme prospettiche stanno in `pennello.js`**, le persone e i
-//    monopattini in `figure.js`, i monumenti in `monumenti.js`. Qui restano la
-//    scena e l'interfaccia.
+//    monopattini in `figure.js`, i monumenti in `monumenti.js`. Qui resta la
+//    scena: punteggio, schermate e pulsanti stanno in HTML (`interfaccia.js`),
+//    e del canvas usano solo quel che serve a farli leggere, cioe' il branco
+//    della home e la Madonnina che appare.
 // 3. **Ogni volume e' una scatola di tre facce**: il fianco lungo la strada,
 //    la testa che guarda la telecamera e il tetto. Bastano a palazzi, auto,
 //    tram e cassonetti, e sono la ragione per cui la scena ha spessore invece
@@ -26,8 +28,7 @@ import { SEMI_STRADA, LARGHEZZA_CORSIA, DISTANZA_VISIBILE, ALTEZZA_OMINO } from 
 import { BUCA, AIUOLA, MONOPATTINO, PONTICELLO, ARCO, ALTEZZA_PONTICELLO, corsieOstacolo } from './ostacoli.js';
 import { MONETA, SCUDO, SCATTO, CALAMITA, MADONNINA, SPRITZ } from './percorso.js';
 import { abbassato } from './corridore.js';
-import { minaccia, DISTACCO_INIZIALE } from './inseguitori.js';
-import { areaPausa, areaIstruzioni, areaCasa } from './pulsanti.js';
+import { minaccia } from './inseguitori.js';
 import {
   fascia,
   parete,
@@ -44,7 +45,6 @@ import {
   disegnaFigura,
   disegnaMacchinina,
   disegnaMadonnina,
-  disegnaSpritz,
   disegnaMaranzaDiFronte,
   disegnaMonopattinoDiLato,
   disegnaMonopattinoDiFronte,
@@ -65,21 +65,7 @@ import {
   LATO_TRAM,
   LATO_SOSTA,
 } from './citta.js';
-import {
-  scattoAttivo,
-  calamitaAttiva,
-  madonninaAttiva,
-  fuoriDallaCorsa,
-  rimastoScatto,
-  rimastoCalamita,
-  rimastoMadonnina,
-  DURATA_SCATTO,
-  DURATA_CALAMITA,
-  DURATA_MADONNINA,
-  DURATA_APPARIZIONE,
-  PUNTI_PER_MONETA,
-  GRIDO_SCONFITTA,
-} from './mondo.js';
+import { scattoAttivo, madonninaAttiva, fuoriDallaCorsa, DURATA_APPARIZIONE } from './mondo.js';
 
 /** La citta' si genera una volta sola: e' sempre la stessa strada. */
 const CITTA = creaCitta();
@@ -137,14 +123,18 @@ const COLORI = {
   poliziaBerretto: '#eef1f5',
   poliziaBanda: '#dbe24e',
   macchinina: '#d8342c',
-  moneta: '#f0c246',
-  monetaScura: '#b58a1f',
-  scudo: '#57b0e6',
-  scatto: '#f4813c',
-  calamita: '#4f7ec4',
-  madonnina: '#e6c150',
-  spritz: '#e8722a',
-  testo: '#f7f8fa',
+  // I poteri e le monete hanno gli stessi colori dell'interfaccia
+  // (stile/interfaccia.css): quello che si prende in strada e' la stessa
+  // cosa che poi compare nel pannello, e deve sembrarlo.
+  moneta: '#ffd23f',
+  monetaScura: '#c99a00',
+  scudo: '#5cb8ff',
+  scatto: '#ff8a3d',
+  calamita: '#c3a8ff',
+  madonnina: '#ffe14d',
+  spritz: '#ff6b4a',
+  // il nero dei bordi degli adesivi
+  inchiostro: '#121212',
 };
 
 const COLORI_BONUS = {
@@ -155,7 +145,7 @@ const COLORI_BONUS = {
   spritz: COLORI.spritz,
 };
 
-export function disegnaMondo(ctx, mondo, interfaccia = {}) {
+export function disegnaMondo(ctx, mondo) {
   const vista = mondo.vista;
   ctx.clearRect(0, 0, vista.larghezza, vista.altezza);
 
@@ -174,37 +164,14 @@ export function disegnaMondo(ctx, mondo, interfaccia = {}) {
   }
   disegnaVignetta(ctx, mondo);
 
-  // Il pannello serve solo mentre si gioca: sulle schermate i numeri ci sono
-  // gia', piu' grandi, e ripeterli in piccolo e' solo rumore. Il pulsante
-  // invece resta anche in pausa, perche' e' quello che fa riprendere.
-  if (mondo.stato === 'in-gioco' || mondo.stato === 'apparizione') {
-    disegnaHud(ctx, mondo, interfaccia);
+  // Le schermate sono in HTML, compresi i loro veli. Restano qui le due cose
+  // che sono disegno e non interfaccia: il branco della home, che sta sopra il
+  // velo per essere la cosa piu' chiara dello schermo, e la Madonnina.
+  if (mondo.stato === 'attesa') {
+    velo(ctx, vista, 0.42);
+    disegnaBranco(ctx, vista, mondo.tempo);
   }
-  if (mondo.stato === 'in-gioco' || mondo.stato === 'pausa') {
-    disegnaPulsantePausa(ctx, mondo, interfaccia);
-  }
-
   if (mondo.stato === 'apparizione') disegnaApparizione(ctx, mondo);
-  if (mondo.stato === 'attesa') disegnaSchermataIniziale(ctx, mondo, interfaccia);
-  if (mondo.stato === 'istruzioni') disegnaIstruzioni(ctx, mondo);
-  if (mondo.stato === 'pausa') disegnaSchermataPausa(ctx, mondo, interfaccia);
-  if (mondo.stato === 'finita') disegnaSchermataFine(ctx, mondo, interfaccia);
-}
-
-/** Un pulsante rettangolare con la sua scritta. */
-function disegnaPulsante(ctx, area, testo, unita, evidenza = false) {
-  ctx.fillStyle = evidenza ? 'rgba(244,129,60,0.9)' : 'rgba(28,32,40,0.72)';
-  riquadroTondo(ctx, area.x, area.y, area.larghezza, area.altezza, area.altezza / 2);
-  ctx.fill();
-  ctx.strokeStyle = evidenza ? 'rgba(255,255,255,0.5)' : 'rgba(247,248,250,0.4)';
-  ctx.lineWidth = Math.max(1, unita * 0.004);
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = COLORI.testo;
-  corpoCheCiSta(ctx, testo, area.altezza * 0.42, area.larghezza * 0.86, 700);
-  ctx.fillText(testo, area.x + area.larghezza / 2, area.y + area.altezza / 2);
 }
 
 // --- cielo -----------------------------------------------------------------
@@ -1121,6 +1088,19 @@ function disegnaMonopattinoConMaranza(ctx, vista, ostacolo, z, mondo) {
   });
 }
 
+/** Le icone dei poteri, con gli stessi tracciati SVG dell'interfaccia
+ *  (index.html), in un quadrato di 24. Le icone vanno uguali in tre posti
+ *  (istruzioni, strada, pannello in corsa): cosi' quando le si incontra
+ *  correndo sono gia' state viste, e quando compaiono nel pannello si sa da
+ *  dove vengono. */
+const ICONE = {
+  [SCUDO]: new Path2D('M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z'),
+  [SCATTO]: new Path2D('M13 2L4 14h7l-1 8 9-12h-7z'),
+  [CALAMITA]: new Path2D('M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM3 10h18M7 15h4'),
+  [SPRITZ]: new Path2D('M6 4h12l-6 8zM12 12v7M8 20h8M20 5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0'),
+  [MADONNINA]: new Path2D('M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z'),
+};
+
 function disegnaRaccolta(ctx, vista, raccolta, z, tempo) {
   const x = xDiCorsia(raccolta.corsia + raccolta.spostamento);
   const p = proietta(vista, x, raccolta.y, z);
@@ -1129,6 +1109,13 @@ function disegnaRaccolta(ctx, vista, raccolta, z, tempo) {
   if (raccolta.tipo === MONETA) {
     const giro = Math.abs(Math.cos(tempo * 3 + raccolta.z));
     const raggio = 0.3 * p.scala;
+    // Il bordo nero degli adesivi anche qui: sull'asfalto e' il giallo a
+    // staccare, sul marciapiede chiaro e sulle strisce e' il nero.
+    const bordo = Math.max(1, raggio * 0.16);
+    ctx.fillStyle = COLORI.inchiostro;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, Math.max(1, raggio * giro) + bordo, raggio + bordo, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = COLORI.monetaScura;
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, Math.max(1, raggio * giro), raggio, 0, 0, Math.PI * 2);
@@ -1140,147 +1127,67 @@ function disegnaRaccolta(ctx, vista, raccolta, z, tempo) {
     return;
   }
 
-  const raggio = 0.45 * p.scala;
+  // Grande quanto il raggio entro cui lo si prende: una cosa che si prende
+  // passandole a un metro e che a schermo e' grande dieci centimetri la si
+  // vede sparire senza capire di averla toccata.
+  const lato = 0.95 * p.scala;
   const colore = COLORI_BONUS[raccolta.tipo] || COLORI.scudo;
+  // galleggia di pochi centimetri: e' quel che lo distingue da un ostacolo
+  const cy = p.y - Math.sin(tempo * 3.2 + raccolta.z) * 0.07 * p.scala;
 
-  // l'alone, che vale per tutti: un bonus si deve vedere da lontano
-  const alone = ctx.createRadialGradient(p.x, p.y, raggio * 0.2, p.x, p.y, raggio * 2.2);
+  // l'alone, che vale per tutti: un potere si deve vedere da lontano
+  const alone = ctx.createRadialGradient(p.x, cy, lato * 0.1, p.x, cy, lato * 1.1);
   alone.addColorStop(0, colore);
   alone.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.globalAlpha = 0.45 + 0.25 * Math.sin(tempo * 5);
   ctx.fillStyle = alone;
   ctx.beginPath();
-  ctx.arc(p.x, p.y, raggio * 2.2, 0, Math.PI * 2);
+  ctx.arc(p.x, cy, lato * 1.1, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
 
-  // La calamita non e' un disco: e' una carta di credito, che gira su se'
-  // stessa come le monete.
+  // La carta di credito e' piatta come una moneta, e come lei gira su se'
+  // stessa: e' l'unico potere che lo fa. Uno scudo che girasse sparirebbe per
+  // mezzo giro ogni due secondi, che e' l'opposto di quel che deve fare.
   if (raccolta.tipo === CALAMITA) {
-    const giro = Math.abs(Math.cos(tempo * 2.4 + raccolta.z));
-    disegnaCartaDiCredito(ctx, p.x, p.y, raggio * 1.5 * Math.max(0.12, giro), raggio * 0.95);
+    const giro = Math.max(0.12, Math.abs(Math.cos(tempo * 2.4 + raccolta.z)));
+    disegnaAdesivo(ctx, p.x, cy, lato * 1.4 * giro, lato * 0.92, colore, ICONE[CALAMITA], giro);
     return;
   }
+  disegnaAdesivo(ctx, p.x, cy, lato, lato, colore, ICONE[raccolta.tipo], 1);
+}
 
-  if (raccolta.tipo === MADONNINA) {
-    conFigura(ctx, p.x, p.y + raggio, raggio * 2.1, () => disegnaMadonnina(ctx, { tempo }));
-    return;
-  }
+/** Un adesivo dell'interfaccia, disegnato in strada: riquadro colorato, bordo
+ *  nero spesso, ombra netta in basso a destra e l'icona in nero.
+ *  `schiaccia` stringe l'icona quando l'adesivo e' di taglio, cosi' gira. */
+function disegnaAdesivo(ctx, cx, cy, larghezza, altezza, colore, icona, schiaccia) {
+  const x = cx - larghezza / 2;
+  const y = cy - altezza / 2;
+  const raggio = Math.min(larghezza / 2, altezza * 0.26);
+  const ombra = altezza * 0.09;
 
-  if (raccolta.tipo === SPRITZ) {
-    conFigura(ctx, p.x, p.y + raggio * 0.9, raggio * 1.9, () => disegnaSpritz(ctx, { tempo }));
-    return;
-  }
-
-  ctx.fillStyle = '#fbfcfd';
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, raggio, 0, Math.PI * 2);
+  ctx.fillStyle = COLORI.inchiostro;
+  riquadroTondo(ctx, x + ombra, y + ombra, larghezza, altezza, raggio);
   ctx.fill();
   ctx.fillStyle = colore;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, raggio * 0.78, 0, Math.PI * 2);
+  riquadroTondo(ctx, x, y, larghezza, altezza, raggio);
   ctx.fill();
+  ctx.lineWidth = Math.max(1, altezza * 0.07);
+  ctx.strokeStyle = COLORI.inchiostro;
+  ctx.stroke();
 
-  ctx.fillStyle = '#fbfcfd';
-  disegnaSimboloBonus(ctx, raccolta.tipo, p.x, p.y, raggio * 0.5);
-}
-
-/** Una carta di credito: banda magnetica, chip dorato e il numero in rilievo.
- *  `mezzaLarghezza` si stringe quando la carta e' di taglio, cosi' gira. */
-function disegnaCartaDiCredito(ctx, cx, cy, mezzaLarghezza, mezzaAltezza) {
-  const raggio = Math.min(mezzaAltezza * 0.24, mezzaLarghezza);
-  ctx.fillStyle = '#2f3d55';
-  riquadroTondo(ctx, cx - mezzaLarghezza, cy - mezzaAltezza, mezzaLarghezza * 2, mezzaAltezza * 2, raggio);
-  ctx.fill();
-
-  if (mezzaLarghezza < mezzaAltezza * 0.35) return; // di taglio non si vede altro
-
-  // banda magnetica
-  ctx.fillStyle = '#16202f';
-  ctx.fillRect(cx - mezzaLarghezza, cy - mezzaAltezza * 0.62, mezzaLarghezza * 2, mezzaAltezza * 0.36);
-  // chip
-  ctx.fillStyle = '#e0bb52';
-  riquadroTondo(
-    ctx,
-    cx - mezzaLarghezza * 0.62,
-    cy - mezzaAltezza * 0.05,
-    mezzaLarghezza * 0.42,
-    mezzaAltezza * 0.5,
-    mezzaAltezza * 0.08,
-  );
-  ctx.fill();
-  // il numero, tre gruppi
-  ctx.fillStyle = 'rgba(226,233,242,0.75)';
-  for (let i = 0; i < 3; i += 1) {
-    ctx.fillRect(
-      cx - mezzaLarghezza * 0.62 + i * mezzaLarghezza * 0.44,
-      cy + mezzaAltezza * 0.62,
-      mezzaLarghezza * 0.32,
-      mezzaAltezza * 0.14,
-    );
-  }
-}
-
-function disegnaSimboloBonus(ctx, tipo, cx, cy, r) {
-  if (tipo === SCUDO) {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r);
-    ctx.lineTo(cx + r * 0.8, cy - r * 0.5);
-    ctx.lineTo(cx + r * 0.8, cy + r * 0.2);
-    ctx.quadraticCurveTo(cx + r * 0.8, cy + r, cx, cy + r);
-    ctx.quadraticCurveTo(cx - r * 0.8, cy + r, cx - r * 0.8, cy + r * 0.2);
-    ctx.lineTo(cx - r * 0.8, cy - r * 0.5);
-    ctx.closePath();
-    ctx.fill();
-    return;
-  }
-  if (tipo === SCATTO) {
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.2, cy - r);
-    ctx.lineTo(cx - r * 0.7, cy + r * 0.1);
-    ctx.lineTo(cx - r * 0.05, cy + r * 0.1);
-    ctx.lineTo(cx - r * 0.2, cy + r);
-    ctx.lineTo(cx + r * 0.7, cy - r * 0.1);
-    ctx.lineTo(cx + r * 0.05, cy - r * 0.1);
-    ctx.closePath();
-    ctx.fill();
-    return;
-  }
-  if (tipo === SPRITZ) {
-    // il calice in miniatura: coppa, stelo e piede
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.7, cy - r * 0.9);
-    ctx.lineTo(cx + r * 0.7, cy - r * 0.9);
-    ctx.lineTo(cx + r * 0.22, cy + r * 0.15);
-    ctx.lineTo(cx - r * 0.22, cy + r * 0.15);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillRect(cx - r * 0.09, cy + r * 0.15, r * 0.18, r * 0.6);
-    ctx.fillRect(cx - r * 0.5, cy + r * 0.72, r, r * 0.2);
-    return;
-  }
-  if (tipo === MADONNINA) {
-    // una stella della corona
-    ctx.beginPath();
-    for (let i = 0; i < 10; i += 1) {
-      const angolo = (Math.PI * i) / 5 - Math.PI / 2;
-      const raggio = i % 2 === 0 ? r : r * 0.42;
-      const x = cx + Math.cos(angolo) * raggio;
-      const y = cy + Math.sin(angolo) * raggio;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fill();
-    return;
-  }
-  // calamita: la carta di credito in miniatura
-  riquadroTondo(ctx, cx - r * 0.95, cy - r * 0.62, r * 1.9, r * 1.24, r * 0.2);
-  ctx.fill();
-  const tinta = ctx.fillStyle;
-  ctx.fillStyle = 'rgba(20,26,38,0.65)';
-  ctx.fillRect(cx - r * 0.95, cy - r * 0.34, r * 1.9, r * 0.3);
-  ctx.fillStyle = tinta;
+  // di taglio, o troppo lontano per leggerla, l'icona e' solo rumore
+  if (!icona || schiaccia < 0.35 || altezza < 7) return;
+  const scala = (altezza * 0.56) / 24;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scala * schiaccia, scala);
+  ctx.translate(-12, -12);
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke(icona);
+  ctx.restore();
 }
 
 // --- personaggi ------------------------------------------------------------
@@ -1482,173 +1389,6 @@ function disegnaVignetta(ctx, mondo) {
   ctx.fillRect(0, 0, vista.larghezza, vista.altezza);
 }
 
-// --- interfaccia -----------------------------------------------------------
-
-function margini(interfaccia) {
-  return interfaccia.margini || { alto: 0, destro: 0, basso: 0, sinistro: 0 };
-}
-
-/** Imposta il font piu' grande che fa stare il testo nella larghezza data.
- *  Serve sugli schermi stretti: senza, la riga piu' lunga esce dallo schermo. */
-function corpoCheCiSta(ctx, testo, corpoIniziale, larghezzaMassima, peso = 600) {
-  let corpo = corpoIniziale;
-  for (let tentativo = 0; tentativo < 14; tentativo += 1) {
-    ctx.font = `${peso} ${corpo}px system-ui, -apple-system, sans-serif`;
-    if (ctx.measureText(testo).width <= larghezzaMassima) break;
-    corpo *= 0.93;
-  }
-  return corpo;
-}
-
-function disegnaHud(ctx, mondo, interfaccia) {
-  const vista = mondo.vista;
-  const m = margini(interfaccia);
-  const unita = Math.min(vista.larghezza, vista.altezza * 0.62);
-  const bordo = unita * 0.05;
-  const alto = m.alto + bordo;
-
-  ctx.textBaseline = 'top';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = COLORI.testo;
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = unita * 0.02;
-
-  ctx.font = `700 ${unita * 0.095}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(String(mondo.punteggio), m.sinistro + bordo, alto);
-
-  ctx.font = `600 ${unita * 0.042}px system-ui, -apple-system, sans-serif`;
-  ctx.fillStyle = 'rgba(247,248,250,0.8)';
-  ctx.fillText(`record ${interfaccia.record || 0}`, m.sinistro + bordo, alto + unita * 0.115);
-
-  const yMonete = alto + unita * 0.175;
-  ctx.fillStyle = COLORI.moneta;
-  ctx.beginPath();
-  ctx.ellipse(m.sinistro + bordo + unita * 0.022, yMonete + unita * 0.028, unita * 0.02, unita * 0.028, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `700 ${unita * 0.055}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(String(mondo.monete), m.sinistro + bordo + unita * 0.055, yMonete);
-
-  ctx.shadowBlur = 0;
-  disegnaBarraDistacco(ctx, mondo, interfaccia, unita);
-  disegnaBonusAttivi(ctx, mondo, interfaccia, unita);
-  disegnaAvviso(ctx, mondo, unita);
-}
-
-/** Quanto manca prima che ti prendano. E' l'unica vita che hai. */
-function disegnaBarraDistacco(ctx, mondo, interfaccia, unita) {
-  const vista = mondo.vista;
-  const m = margini(interfaccia);
-  const pulsante = areaPausa(vista, m);
-  const larghezza = Math.min(vista.larghezza * 0.4, unita * 0.46);
-  const altezza = unita * 0.026;
-  const x = vista.larghezza - m.destro - unita * 0.05 - larghezza;
-  const y = pulsante.y + pulsante.raggio + unita * 0.04;
-
-  const parte = Math.max(0, Math.min(1, mondo.inseguitori.distacco / DISTACCO_INIZIALE));
-  ctx.fillStyle = 'rgba(20,22,26,0.45)';
-  riquadroTondo(ctx, x, y, larghezza, altezza, altezza / 2);
-  ctx.fill();
-
-  ctx.fillStyle = parte > 0.6 ? '#5ec07a' : parte > 0.3 ? '#e8b23c' : '#e05543';
-  if (parte > 0.02) {
-    riquadroTondo(ctx, x, y, larghezza * parte, altezza, altezza / 2);
-    ctx.fill();
-  }
-
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = 'rgba(247,248,250,0.75)';
-  ctx.font = `600 ${unita * 0.032}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('distacco', x + larghezza, y + altezza + unita * 0.012);
-}
-
-function disegnaBonusAttivi(ctx, mondo, interfaccia, unita) {
-  const m = margini(interfaccia);
-  const attivi = [];
-  if (mondo.scudo) attivi.push({ tipo: SCUDO, parte: 1, colore: COLORI.scudo });
-  if (scattoAttivo(mondo)) {
-    attivi.push({ tipo: SCATTO, parte: rimastoScatto(mondo) / DURATA_SCATTO, colore: COLORI.scatto });
-  }
-  if (calamitaAttiva(mondo)) {
-    attivi.push({ tipo: CALAMITA, parte: rimastoCalamita(mondo) / DURATA_CALAMITA, colore: COLORI.calamita });
-  }
-  if (madonninaAttiva(mondo)) {
-    attivi.push({
-      tipo: MADONNINA,
-      parte: rimastoMadonnina(mondo) / DURATA_MADONNINA,
-      colore: COLORI.madonnina,
-    });
-  }
-  if (attivi.length === 0) return;
-
-  const raggio = unita * 0.042;
-  let x = m.sinistro + unita * 0.05 + raggio;
-  const y = m.alto + unita * 0.05 + unita * 0.29;
-
-  for (const attivo of attivi) {
-    ctx.fillStyle = 'rgba(20,22,26,0.5)';
-    ctx.beginPath();
-    ctx.arc(x, y, raggio, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = attivo.colore;
-    ctx.lineWidth = raggio * 0.22;
-    ctx.beginPath();
-    ctx.arc(x, y, raggio * 0.86, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * attivo.parte);
-    ctx.stroke();
-
-    ctx.fillStyle = attivo.colore;
-    disegnaSimboloBonus(ctx, attivo.tipo, x, y, raggio * 0.5);
-    x += raggio * 2.5;
-  }
-}
-
-function disegnaAvviso(ctx, mondo, unita) {
-  if (!mondo.avviso) return;
-  const eta = mondo.tempo - mondo.avviso.tempo;
-  if (eta > 1.4) return;
-  const vista = mondo.vista;
-  ctx.globalAlpha = Math.max(0, 1 - eta / 1.4);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `800 ${unita * 0.07}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(mondo.avviso.testo.toUpperCase(), vista.larghezza / 2, vista.altezza * 0.3 - eta * unita * 0.05);
-  ctx.globalAlpha = 1;
-}
-
-/** Il pulsante di pausa: due sbarre in un cerchio, o un triangolo quando il
- *  gioco e' gia' fermo. Sta in alto a destra, lontano dal pollice che scorre. */
-function disegnaPulsantePausa(ctx, mondo, interfaccia) {
-  const area = areaPausa(mondo.vista, margini(interfaccia));
-  const fermo = mondo.stato === 'pausa';
-
-  ctx.fillStyle = 'rgba(20,22,26,0.5)';
-  ctx.beginPath();
-  ctx.arc(area.x, area.y, area.raggio, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(247,248,250,0.35)';
-  ctx.lineWidth = Math.max(1, area.raggio * 0.06);
-  ctx.stroke();
-
-  ctx.fillStyle = COLORI.testo;
-  const r = area.raggio;
-  if (fermo) {
-    ctx.beginPath();
-    ctx.moveTo(area.x - r * 0.26, area.y - r * 0.42);
-    ctx.lineTo(area.x + r * 0.45, area.y);
-    ctx.lineTo(area.x - r * 0.26, area.y + r * 0.42);
-    ctx.closePath();
-    ctx.fill();
-    return;
-  }
-  for (const segno of [-1, 1]) {
-    riquadroTondo(ctx, area.x + segno * r * 0.34 - r * 0.13, area.y - r * 0.42, r * 0.26, r * 0.84, r * 0.09);
-    ctx.fill();
-  }
-}
-
 // --- schermate -------------------------------------------------------------
 
 function velo(ctx, vista, opacita) {
@@ -1700,212 +1440,11 @@ function disegnaBranco(ctx, vista, tempo) {
   }
 }
 
-function disegnaSchermataIniziale(ctx, mondo, interfaccia) {
-  const vista = mondo.vista;
-  const unita = Math.min(vista.larghezza, vista.altezza * 0.62);
-  velo(ctx, vista, 0.5);
-
-  disegnaBranco(ctx, vista, mondo.tempo);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `800 ${unita * 0.125}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('MARANZA', vista.larghezza / 2, vista.altezza * 0.115);
-  ctx.fillStyle = '#f4813c';
-  ctx.fillText('ESCAPE', vista.larghezza / 2, vista.altezza * 0.115 + unita * 0.135);
-
-  const sottotitolo = 'Ti inseguono. Non farti prendere il portafoglio';
-  corpoCheCiSta(ctx, sottotitolo, unita * 0.045, vista.larghezza * 0.92);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(247,248,250,0.85)';
-  ctx.fillText(sottotitolo, vista.larghezza / 2, vista.altezza * 0.28);
-
-  const istruzioni = 'a lato il monopattino · in alto la buca · in basso il lampione';
-  corpoCheCiSta(ctx, istruzioni, unita * 0.038, vista.larghezza * 0.94);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(247,248,250,0.8)';
-  ctx.fillText(istruzioni, vista.larghezza / 2, vista.altezza * 0.755);
-
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `700 ${unita * 0.06}px system-ui, -apple-system, sans-serif`;
-  ctx.globalAlpha = 0.65 + 0.35 * Math.sin(mondo.tempo * 3);
-  ctx.fillText('tocca per scappare', vista.larghezza / 2, vista.altezza * 0.83);
-  ctx.globalAlpha = 1;
-
-  if (interfaccia.record) {
-    ctx.font = `600 ${unita * 0.042}px system-ui, -apple-system, sans-serif`;
-    ctx.fillStyle = 'rgba(247,248,250,0.7)';
-    ctx.fillText(`record ${interfaccia.record}`, vista.larghezza / 2, vista.altezza * 0.855);
-  }
-
-  disegnaPulsante(ctx, areaIstruzioni(vista), 'come si gioca', unita);
-}
-
-/** La pagina delle istruzioni: i tre gesti, la regola dei tre errori e i
- *  quattro poteri, ognuno col suo segno accanto. E' l'unica schermata dove si
- *  legge invece di correre, quindi il testo puo' essere piccolo ma le icone
- *  devono essere quelle vere del gioco: cosi' quando le si incontra in strada
- *  sono gia' state viste. */
-function disegnaIstruzioni(ctx, mondo) {
-  const vista = mondo.vista;
-  const unita = Math.min(vista.larghezza, vista.altezza * 0.62);
-  velo(ctx, vista, 0.82);
-
-  const centro = vista.larghezza / 2;
-  const sinistra = Math.max(vista.larghezza * 0.08, centro - unita * 0.42);
-  const corpo = unita * 0.034;
-  const titolo = (testo, y) => {
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#f4813c';
-    ctx.font = `800 ${unita * 0.04}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText(testo, sinistra, vista.altezza * y);
-  };
-  const riga = (testo, y, colonna = sinistra + unita * 0.09) => {
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(247,248,250,0.92)';
-    corpoCheCiSta(ctx, testo, corpo, vista.larghezza - colonna - vista.larghezza * 0.06);
-    ctx.fillText(testo, colonna, vista.altezza * y);
-  };
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `800 ${unita * 0.075}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('COME SI GIOCA', centro, vista.altezza * 0.075);
-
-  titolo('SI SCAPPA COSÌ', 0.135);
-  const gesti = [
-    [0.172, 'lato', 'scorri a lato: cambi corsia'],
-    [0.208, 'alto', 'scorri in alto: salti'],
-    [0.244, 'basso', 'scorri in basso: ti abbassi'],
-  ];
-  for (const [y, verso, testo] of gesti) {
-    disegnaFrecciaGesto(ctx, sinistra + unita * 0.03, vista.altezza * y, unita * 0.028, verso);
-    riga(testo, y);
-  }
-
-  titolo('CHI TI VUOLE FERMARE', 0.3);
-  const ostacoli = [
-    [0.337, 'buche e aiuole del sindaco: si saltano'],
-    [0.373, 'maranza sul monopattino, contromano: si cambia corsia'],
-    [0.409, 'ponticelli: ci si abbassa e si passa sotto'],
-    [0.445, "l'Arco della Pace: si passa solo dal buco in mezzo"],
-  ];
-  for (const [y, testo] of ostacoli) {
-    ctx.fillStyle = 'rgba(247,248,250,0.45)';
-    ctx.beginPath();
-    ctx.arc(sinistra + unita * 0.03, vista.altezza * y, unita * 0.008, 0, Math.PI * 2);
-    ctx.fill();
-    riga(testo, y);
-  }
-
-  titolo('TRE ERRORI E TI PRENDONO', 0.5);
-  riga('ogni errore ti mangia un terzo del distacco. e più vai avanti, più stringe', 0.537, sinistra);
-
-  titolo('I POTERI', 0.59);
-  const poteri = [
-    [0.627, SCUDO, 'scudo: un poliziotto ti affianca e si mangia un errore'],
-    [0.663, SCATTO, 'car sharing: macchinina rossa, velocissimo e passi attraverso'],
-    [0.699, CALAMITA, 'carta di credito: le monete vengono da te da sole'],
-    [0.735, SPRITZ, 'spritz: ti ridà una vita, uno solo fra due Madonnine'],
-    [0.771, MADONNINA, 'Madonnina: dieci secondi al triplo, e non ti tocca nessuno'],
-  ];
-  for (const [y, tipo, testo] of poteri) {
-    const cx = sinistra + unita * 0.03;
-    const cy = vista.altezza * y;
-    ctx.fillStyle = COLORI_BONUS[tipo];
-    ctx.beginPath();
-    ctx.arc(cx, cy, unita * 0.024, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fbfcfd';
-    disegnaSimboloBonus(ctx, tipo, cx, cy, unita * 0.012);
-    riga(testo, y);
-  }
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `700 ${unita * 0.05}px system-ui, -apple-system, sans-serif`;
-  ctx.globalAlpha = 0.65 + 0.35 * Math.sin(mondo.tempo * 3);
-  ctx.fillText('tocca per tornare', centro, vista.altezza * 0.86);
-  ctx.globalAlpha = 1;
-}
-
-/** La freccia del gesto: una punta nella direzione della passata. */
-function disegnaFrecciaGesto(ctx, cx, cy, r, verso) {
-  ctx.fillStyle = 'rgba(247,248,250,0.9)';
-  ctx.save();
-  ctx.translate(cx, cy);
-  if (verso === 'alto') ctx.rotate(-Math.PI / 2);
-  if (verso === 'basso') ctx.rotate(Math.PI / 2);
-  if (verso === 'lato') {
-    // a lato la freccia e' doppia: si puo' andare da tutte e due le parti
-    for (const segno of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(segno * r, 0);
-      ctx.lineTo(segno * r * 0.25, -r * 0.62);
-      ctx.lineTo(segno * r * 0.25, r * 0.62);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-    return;
-  }
-  ctx.beginPath();
-  ctx.moveTo(r, 0);
-  ctx.lineTo(-r * 0.4, -r * 0.7);
-  ctx.lineTo(-r * 0.4, r * 0.7);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function disegnaSchermataPausa(ctx, mondo, interfaccia) {
-  const vista = mondo.vista;
-  const unita = Math.min(vista.larghezza, vista.altezza * 0.62);
-  velo(ctx, vista, 0.55);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `800 ${unita * 0.12}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('PAUSA', vista.larghezza / 2, vista.altezza * 0.4);
-
-  ctx.font = `700 ${unita * 0.08}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(String(mondo.punteggio), vista.larghezza / 2, vista.altezza * 0.5);
-  ctx.font = `600 ${unita * 0.04}px system-ui, -apple-system, sans-serif`;
-  ctx.fillStyle = 'rgba(247,248,250,0.75)';
-  ctx.fillText(
-    `${Math.floor(mondo.distanza)} metri  ·  ${mondo.monete} monete`,
-    vista.larghezza / 2,
-    vista.altezza * 0.56,
-  );
-
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `700 ${unita * 0.055}px system-ui, -apple-system, sans-serif`;
-  ctx.globalAlpha = 0.65 + 0.35 * Math.sin(mondo.tempo * 3);
-  ctx.fillText('tocca per riprendere', vista.larghezza / 2, vista.altezza * 0.78);
-  ctx.globalAlpha = 1;
-
-  disegnaPulsante(ctx, areaCasa(vista, true), 'torna alla home', unita);
-}
-
-const SPIEGAZIONI = {
-  buca: 'sei finito in una buca',
-  aiuola: "sei finito in un'aiuola del sindaco",
-  monopattino: 'ti ha travolto un monopattino',
-  ponticello: 'hai preso in pieno il ponticello',
-  arco: "sei andato addosso a un pilone dell'arco",
-  raggiunto: 'ti hanno raggiunto',
-};
-
 /** L'apparizione della Madonnina: il mondo e' fermo, lei arriva dall'alto in
- *  mezzo ai raggi, e per due secondi non si gioca. */
+ *  mezzo ai raggi, e per due secondi non si gioca. Il nome e la promessa
+ *  li scrive l'interfaccia, sotto di lei. */
 function disegnaApparizione(ctx, mondo) {
   const vista = mondo.vista;
-  const unita = Math.min(vista.larghezza, vista.altezza * 0.62);
   const t = Math.min(1, mondo.tempoApparizione / (DURATA_APPARIZIONE * 0.45));
   const uscita = Math.max(0, (mondo.tempoApparizione - DURATA_APPARIZIONE * 0.8) / (DURATA_APPARIZIONE * 0.2));
 
@@ -1944,58 +1483,5 @@ function disegnaApparizione(ctx, mondo) {
     disegnaMadonnina(ctx, { tempo: mondo.tempoApparizione });
   });
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#f7e296';
-  ctx.font = `800 ${unita * 0.085}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('LA MADONNINA', cx, vista.altezza * 0.68);
-  ctx.fillStyle = 'rgba(247,248,250,0.8)';
-  ctx.font = `600 ${unita * 0.042}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('dieci secondi che non ti prende nessuno', cx, vista.altezza * 0.74);
   ctx.globalAlpha = 1;
-}
-
-function disegnaSchermataFine(ctx, mondo, interfaccia) {
-  const vista = mondo.vista;
-  const unita = Math.min(vista.larghezza, vista.altezza * 0.62);
-  const eta = mondo.tempo - mondo.tempoFine;
-  velo(ctx, vista, Math.min(0.62, eta * 1.2));
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#e05543';
-  ctx.font = `800 ${unita * 0.15}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('PRESO', vista.larghezza / 2, vista.altezza * 0.24);
-
-  corpoCheCiSta(ctx, GRIDO_SCONFITTA, unita * 0.055, vista.larghezza * 0.92, 700);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#f7f8fa';
-  ctx.fillText(GRIDO_SCONFITTA, vista.larghezza / 2, vista.altezza * 0.325);
-
-  ctx.fillStyle = 'rgba(247,248,250,0.6)';
-  ctx.font = `600 ${unita * 0.038}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(SPIEGAZIONI[mondo.causaFine] || 'ti hanno preso', vista.larghezza / 2, vista.altezza * 0.375);
-
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `800 ${unita * 0.12}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(String(mondo.punteggio), vista.larghezza / 2, vista.altezza * 0.45);
-
-  const riassunto = `${Math.floor(mondo.distanza)} metri  ·  ${mondo.monete} monete (${mondo.monete * PUNTI_PER_MONETA})`;
-  corpoCheCiSta(ctx, riassunto, unita * 0.04, vista.larghezza * 0.9);
-  ctx.fillStyle = 'rgba(247,248,250,0.75)';
-  ctx.fillText(riassunto, vista.larghezza / 2, vista.altezza * 0.52);
-
-  const record = interfaccia.record || 0;
-  const nuovo = mondo.punteggio >= record && record > 0;
-  ctx.fillStyle = nuovo ? '#e8b23c' : 'rgba(247,248,250,0.75)';
-  ctx.fillText(nuovo ? 'nuovo record!' : `record ${record}`, vista.larghezza / 2, vista.altezza * 0.58);
-
-  if (eta < 0.9) return;
-  ctx.fillStyle = COLORI.testo;
-  ctx.font = `700 ${unita * 0.06}px system-ui, -apple-system, sans-serif`;
-  ctx.globalAlpha = 0.65 + 0.35 * Math.sin(mondo.tempo * 3);
-  ctx.fillText('tocca per riprovare', vista.larghezza / 2, vista.altezza * 0.7);
-  ctx.globalAlpha = 1;
-
-  disegnaPulsante(ctx, areaCasa(vista, false), 'torna alla home', unita);
 }

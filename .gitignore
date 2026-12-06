@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+node_modules/
+# le fotografie di strumenti/vetrina.js: si rifanno quando servono
+schermate/

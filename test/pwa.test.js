@@ -63,6 +63,24 @@ testAsync('il service worker mette in cache tutti i moduli che il gioco carica',
   );
 });
 
+testAsync('il service worker mette in cache il foglio di stile e il carattere', async () => {
+  // I moduli li trova il test qui sopra seguendo gli import; il foglio di stile
+  // e il carattere invece li chiede la pagina, e un elenco scritto a mano li
+  // dimentica facilmente. Senza, offline il gioco parte senza interfaccia.
+  const html = await (await scarica('index.html')).text();
+  const collegati = [...html.matchAll(/<link rel="(?:stylesheet|preload)" href="([^"]+)"/g)].map((m) =>
+    indirizzo(m[1]),
+  );
+  const css = await (await scarica('stile/interfaccia.css')).text();
+  const dalFoglio = [...css.matchAll(/url\('([^']+)'\)/g)].map((m) => new URL(m[1], indirizzo('stile/')).href);
+  const necessari = [...collegati, ...dalFoglio];
+  assert(necessari.length >= 3, `trovati solo ${necessari.length} file: il test non sta guardando niente`);
+
+  const inCache = await elencoDelServiceWorker();
+  const dimenticati = necessari.filter((f) => !inCache.includes(f)).map((f) => new URL(f).pathname);
+  assertUguale(dimenticati.join(', '), '', 'file della pagina assenti da sw.js');
+});
+
 testAsync('tutti i file elencati nel service worker esistono davvero', async () => {
   const elenco = await elencoDelServiceWorker();
   const esiti = await Promise.all(
@@ -136,4 +154,36 @@ testAsync('nessun percorso assoluto: il gioco deve funzionare in una sottocartel
     '',
     'percorsi assoluti nell elenco di sw.js',
   );
+});
+
+testAsync('ogni schermata di avvio dichiarata esiste e ha la misura del suo telefono', async () => {
+  // Una schermata che non si scarica, o che non combacia col telefono, iOS la
+  // scarta in silenzio e mostra il bianco: se ne accorge solo chi installa.
+  const html = await (await scarica('index.html')).text();
+  const avvii = [...html.matchAll(/<link rel="apple-touch-startup-image" href="([^"]+)" media="([^"]+)">/g)];
+  assert(avvii.length >= 6, `trovate solo ${avvii.length} schermate di avvio`);
+
+  for (const [, href, media] of avvii) {
+    const larghezza = Number(media.match(/device-width: (\d+)px/)[1]);
+    const altezza = Number(media.match(/device-height: (\d+)px/)[1]);
+    const densita = Number(media.match(/device-pixel-ratio: (\d+)/)[1]);
+    const risposta = await fetch(indirizzo(href), { cache: 'no-store' });
+    assert(risposta.ok, `${href} non si scarica (${risposta.status})`);
+    const immagine = await createImageBitmap(await risposta.blob());
+    assertUguale(
+      `${immagine.width}x${immagine.height}`,
+      `${larghezza * densita}x${altezza * densita}`,
+      `misura di ${href}`,
+    );
+  }
+});
+
+testAsync('il manifest ha lo stesso nero della pagina', async () => {
+  // E' il colore che si vede fra il tocco sull'icona e il primo fotogramma:
+  // diverso dallo sfondo della pagina, all'avvio si vede un lampo.
+  const manifest = await (await scarica('manifest.json')).json();
+  const html = await (await scarica('index.html')).text();
+  const tema = html.match(/<meta name="theme-color" content="([^"]+)">/)[1];
+  assertUguale(manifest.background_color.toLowerCase(), tema.toLowerCase(), 'sfondo del manifest');
+  assertUguale(manifest.theme_color.toLowerCase(), tema.toLowerCase(), 'colore del tema del manifest');
 });
