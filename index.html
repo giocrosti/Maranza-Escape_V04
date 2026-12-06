@@ -48,7 +48,11 @@
     /* niente lampo grigio al tocco su Safari iOS */
     -webkit-tap-highlight-color: transparent;
   }
-  #gioco { display: block; position: fixed; inset: 0; }
+  /* Le misure del canvas le scrive main.js. Il livello tutto suo
+     (translateZ) e' per Safari su iPhone: senza, a volte compone il canvas
+     come parte della pagina a densita' 1, e il disegno arriva sgranato anche
+     se il buffer ha tutti i pixel dello schermo. */
+  #gioco { display: block; position: fixed; top: 0; left: 0; transform: translateZ(0); }
   .definizioni { position: absolute; width: 0; height: 0; overflow: hidden; }
 
   /* Non si vede: serve solo a misurare le zone coperte da tacca, isola
@@ -191,6 +195,9 @@
         <button class="adesivo acido pulsante grande" data-azione="riprendi">Riprendi</button>
         <button class="adesivo pulsante" data-azione="home">Torna alla home</button>
       </div>
+      <!-- misure di schermo e disegno: servono a controllare dal telefono vero
+           che il gioco disegni a piena risoluzione -->
+      <p class="diagnostica" data-campo="diagnostica"></p>
     </section>
 
     <!-- la Madonnina: il disegno e i raggi li fa il canvas, qui solo le parole -->

@@ -24,11 +24,14 @@ const ctx = canvas.getContext('2d');
 const sicurezza = document.getElementById('sicurezza');
 
 const mondo = creaMondo(window.innerWidth, window.innerHeight);
+// le misure vere le prende adattaCanvas, al primo fotogramma e a ogni cambio
 
 const interfaccia = {
   fps: 0,
   record: leggiRecord(),
   mostraFps: false,
+  // le misure di schermo e disegno, che la pausa mostra in piccolo
+  diagnostica: '',
   // zone coperte da tacca, isola dinamica e barra di casa
   margini: { alto: 0, destro: 0, basso: 0, sinistro: 0 },
 };
@@ -47,16 +50,50 @@ function leggiMarginiSicurezza() {
   };
 }
 
+/** Quanti pixel veri ci sono in un punto. Lo si chiede due volte, a
+ *  JavaScript e al CSS, e vale la risposta piu' alta: se una delle due sbaglia
+ *  per difetto, il disegno viene fatto a densita' 1 e ingrandito, ed e' sgranato. */
+function densitaSchermo() {
+  const dichiarata = window.devicePixelRatio || 1;
+  let dalCss = 1;
+  for (const d of [3, 2]) {
+    if (
+      window.matchMedia(`(min-resolution: ${d}dppx)`).matches ||
+      window.matchMedia(`(-webkit-min-device-pixel-ratio: ${d})`).matches
+    ) {
+      dalCss = d;
+      break;
+    }
+  }
+  return Math.max(dichiarata, dalCss);
+}
+
+/** Quanto e' grande la finestra, in punti.
+ *
+ *  Aperta dalla Home, l'app occupa tutto lo schermo e ci disegna anche sotto la
+ *  barra di stato. Ma Safari, con la barra trasparente, a volte dichiara una
+ *  finestra alta quanto lo schermo meno la barra di stato: il canvas si ferma
+ *  li', e in fondo resta una fascia nera alta quanto l'isola dinamica. Da
+ *  installata, quindi, vale lo schermo; nel browser vale la finestra. */
+function misuraFinestra() {
+  if (navigator.standalone && window.screen) {
+    const corto = Math.min(screen.width, screen.height);
+    const lungo = Math.max(screen.width, screen.height);
+    const verticale = window.innerHeight >= window.innerWidth;
+    return verticale ? { larghezza: corto, altezza: lungo } : { larghezza: lungo, altezza: corto };
+  }
+  return { larghezza: window.innerWidth, altezza: window.innerHeight };
+}
+
 /** Adatta il canvas alla finestra, ma solo se qualcosa e' cambiato davvero:
  *  riassegnare `canvas.width` azzera il contenuto, quindi non va fatto a ogni
  *  fotogramma. */
 function adattaCanvas() {
-  // Il canvas ha due dimensioni: quella CSS (px logici) e quella del buffer
-  // (px fisici). Su schermi ad alta densita' vanno tenute separate, altrimenti
-  // il disegno risulta sfocato.
-  const dpr = window.devicePixelRatio || 1;
-  const larghezza = window.innerWidth;
-  const altezza = window.innerHeight;
+  // Il canvas ha due dimensioni: quella CSS (punti) e quella del buffer (pixel
+  // veri). Su schermi ad alta densita' vanno tenute separate, altrimenti il
+  // disegno risulta sfocato.
+  const dpr = densitaSchermo();
+  const { larghezza, altezza } = misuraFinestra();
   const larghezzaBuffer = Math.round(larghezza * dpr);
   const altezzaBuffer = Math.round(altezza * dpr);
   if (canvas.width === larghezzaBuffer && canvas.height === altezzaBuffer) return;
@@ -65,10 +102,19 @@ function adattaCanvas() {
   canvas.height = altezzaBuffer;
   canvas.style.width = larghezza + 'px';
   canvas.style.height = altezza + 'px';
+  // l'interfaccia si stende sulla stessa altezza del canvas, non su quella
+  // che dichiara la finestra: i pulsanti in fondo devono stare in fondo
+  document.documentElement.style.setProperty('--altezza-schermo', altezza + 'px');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ridimensionaMondo(mondo, larghezza, altezza);
   // i margini cambiano ruotando il telefono, quindi si rileggono qui
   leggiMarginiSicurezza();
+  // Le misure si possono leggere nella pausa: e' il modo di sapere, dal
+  // telefono vero, se il disegno sta usando tutti i pixel dello schermo.
+  interfaccia.diagnostica =
+    `schermo ${larghezza}\u00d7${altezza} \u00b7 densit\u00e0 ${dpr} ` +
+    `(dichiarata ${window.devicePixelRatio || 1}) \u00b7 disegno ${larghezzaBuffer}\u00d7${altezzaBuffer} \u00b7 ` +
+    `finestra ${window.innerWidth}\u00d7${window.innerHeight}`;
 }
 
 let ultimoTempo = performance.now();
