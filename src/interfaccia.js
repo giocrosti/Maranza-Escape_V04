@@ -145,6 +145,7 @@ export function creaInterfaccia(radice, azioni) {
       scrivi('punti-pausa', numero(mondo.punteggio));
       scrivi('metri-pausa', metri(mondo.distanza));
       scrivi('monete-pausa', monete(mondo.monete));
+      scrivi('diagnostica', info.diagnostica || '');
       return;
     }
     if (mondo.stato === 'finita') {
