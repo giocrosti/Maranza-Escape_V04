@@ -25,14 +25,16 @@
   --carta: #ffffff;
   --acido: #c8ff2e;
   --rosso: #ff3b3b;
-  --oro: #ffe14d;
+  /* L'oro della Madonnina e' metallo, non giallo: tre toni in diagonale, come
+     la luce su una statua dorata. Lo stesso della statua in strada (figure.js). */
+  --oro: linear-gradient(145deg, #fff3c4 0%, #f0cf62 36%, #c9982e 70%, #f3d77a 100%);
   --moneta: #ffd23f;
   /* i poteri: gli stessi colori che hanno in strada (render.js) */
   --scudo: #5cb8ff;
   --scatto: #ff8a3d;
   --calamita: #c3a8ff;
   --spritz: #ff6b4a;
-  --madonnina: #ffe14d;
+  --madonnina: var(--oro);
 
   --u: calc(min(100vw, 62vh) / 393);
   --bordo: max(2px, calc(3 * var(--u)));
@@ -179,6 +181,22 @@
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* La carta di credito non e' un'icona: e' una carta vera in miniatura, col chip
+   e il contactless, la stessa che gira in strada. Un po' storta, come appoggiata. */
+.segno svg.carta {
+  width: 80%;
+  height: auto;
+  stroke: none;
+  transform: rotate(-8deg);
+}
+/* La Madonnina in miniatura, sbalzata sull'oro come su una medaglia */
+.segno svg.statuina {
+  width: 64%;
+  height: 64%;
+  fill: #5c3d06;
+  stroke: #5c3d06;
+  stroke-width: 0;
 }
 .segno.scudo { background: var(--scudo); }
 .segno.scatto { background: var(--scatto); }

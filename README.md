@@ -70,10 +70,10 @@ momento giusto.
 | Bonus | Cosa fa | Come si vede |
 | --- | --- | --- |
 | scudo | si mangia un errore, poi si consuma | ti affianca un poliziotto, e sparisce quando lo scudo si consuma |
-| scatto | qualche secondo a tutta velocita', passando attraverso gli ostacoli | sali su una macchinina rossa, e compare la scritta **car sharing** |
-| calamita | per qualche secondo le monete vengono a te anche dalle altre corsie | e' una carta di credito, e compare la scritta **oggi si fattura** |
+| scatto | qualche secondo a tutta velocita', passando attraverso gli ostacoli | sali su una fuoriserie rossa scoperta, due fanali tondi per lato, e compare la scritta **car sharing** |
+| calamita | per qualche secondo le monete vengono a te anche dalle altre corsie | e' una carta di pagamento vera, col chip e il contactless, che gira e mostra fronte e retro; compare la scritta **oggi si fattura** |
 | **spritz** | ti ridà una vita: cancella un errore e ti restituisce il terreno perso | un bicchiere pieno, con la fetta d'arancia |
-| **Madonnina** | dieci secondi al triplo della velocita' — il doppio della macchinina — e non ti tocca niente | il gioco si ferma due secondi, lei appare in mezzo ai raggi, poi si riparte con l'aureola |
+| **Madonnina** | dieci secondi al triplo della velocita' — il doppio della fuoriserie — e non ti tocca niente | in strada e' la statua d'oro, e d'oro resta anche nel pannello e nelle istruzioni; il gioco si ferma due secondi, lei appare in mezzo ai raggi, poi si riparte con l'aureola |
 
 La Madonnina e' rarissima: la prima non prima di milleduecento metri, e poi una ogni
 due chilometri e mezzo. E' la statua in cima alla guglia maggiore del Duomo, e per
@@ -119,7 +119,11 @@ quando ne prendi uno e l'icona dell'app.
 | scudo, scatto, calamita, spritz, Madonnina | `#5CB8FF`, `#FF8A3D`, `#C3A8FF`, `#FF6B4A`, `#FFE14D` | ogni potere ha il suo colore, uguale in strada, nel pannello e nell'avviso |
 
 Il nero domina, il verde acido e' l'unico colore d'azione, gli altri servono a
-riconoscere qualcosa e non a decorare. Il carattere e' **Bricolage Grotesque**,
+riconoscere qualcosa e non a decorare. Due poteri fanno eccezione al segno, e di
+proposito: la carta di credito e la Madonnina non sono icone ma oggetti, in strada e
+in miniatura nell'interfaccia. La carta e' una carta di pagamento vera (banca e
+circuito inventati, "Maranza" e "Fattura"), la Madonnina e' sempre d'oro, statua in
+strada e medaglia nel pannello. Il carattere e' **Bricolage Grotesque**,
 variabile, salvato in `stile/caratteri/` (licenza OFL accanto): in corsa si legge
 stretto e pesante, nelle spiegazioni largo e normale. Niente si scarica da fuori,
 quindi il gioco resta uguale anche senza rete.

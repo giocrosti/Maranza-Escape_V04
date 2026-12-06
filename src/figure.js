@@ -13,7 +13,7 @@
 // - **di fronte**, per il branco fermo sulla schermata iniziale. Li' servono
 //   la faccia, la visiera del cappello puntata addosso e l'arma in mano.
 
-import { riquadroTondo, scurisci } from './pennello.js';
+import { riquadroTondo, scurisci, mescola } from './pennello.js';
 
 const COLTELLO = '#ccd3dc';
 const MANICO = '#1a1c20';
@@ -351,62 +351,194 @@ function disegnaSeduto(ctx, colore, luce, cappello) {
   if (cappello) cappelloDiSpalle(ctx, spalla + 0.25, cappello);
 }
 
-/** La macchinina rossa dello scatto, vista di spalle: un giocattolo a pedali,
- *  con le ruote che sporgono ai lati, il musetto tondo e l'alettone. L'origine
- *  e' a terra, in mezzo alle ruote.
+/** La fuoriserie rossa dello scatto, vista di spalle: bassa, larga, coi
+ *  parafanghi posteriori gonfi, due fanali tondi per lato, la griglia in mezzo,
+ *  il diffusore e gli scarichi. E' scoperta, una spider: chiusa, dell'omino si
+ *  vedrebbe solo la nuca dietro il lunotto, e in corsa e' lui che devi seguire.
+ *  L'origine e' a terra, in mezzo alle ruote; la larghezza e' quella di una
+ *  sportiva vera, un metro e mezzo, che sta comoda nella corsia da due.
  *
  *  Il posto di guida sta a 0,42 m: e' li' che va messo il busto di chi ci sale,
  *  ed e' la ragione per cui la posa 'seduto' parte dal sedile e non dai piedi. */
-export const SEDILE_MACCHININA = 0.42;
+export const SEDILE_FUORISERIE = 0.42;
 
-export function disegnaMacchinina(ctx, { corpo = '#d8342c', tempo = 0 } = {}) {
-  const sobbalzo = Math.sin(tempo * 22) * 0.012;
+const GOMMA = '#141518';
+const NERO_OPACO = '#1b1d21';
+const GRIGLIA = '#2c2f35';
+const CROMO = '#c9ccd1';
+
+/** Disegna la fuoriserie e chi la guida, nell'ordine in cui si coprono visti
+ *  da dietro: il parabrezza e gli specchietti stanno oltre il pilota, la coda
+ *  sta fra lui e chi guarda. `pilota` disegna chi guida, con l'origine a terra. */
+export function disegnaFuoriserie(ctx, { corpo = '#d40000', tempo = 0, pilota = null } = {}) {
+  // a quella velocita' l'asfalto si sente: un tremito, non un sobbalzo
+  const tremito = Math.sin(tempo * 31) * 0.006;
+  const ombra = scurisci(corpo, 0.32);
+  const luce = mescola(corpo, 255, 0.28);
 
   ctx.save();
-  ctx.translate(0, sobbalzo);
+  ctx.translate(0, tremito);
 
-  // ruote, grosse e sporgenti come su un giocattolo
-  ctx.fillStyle = '#1b1d21';
+  // --- oltre il pilota ---------------------------------------------------
+  // il parabrezza, inclinato e scuro, con la sua cornice
+  ctx.fillStyle = NERO_OPACO;
+  ctx.beginPath();
+  ctx.moveTo(-0.5, 0.6);
+  ctx.lineTo(-0.36, 0.9);
+  ctx.lineTo(0.36, 0.9);
+  ctx.lineTo(0.5, 0.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(120,150,180,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(-0.45, 0.62);
+  ctx.lineTo(-0.34, 0.86);
+  ctx.lineTo(0.34, 0.86);
+  ctx.lineTo(0.45, 0.62);
+  ctx.closePath();
+  ctx.fill();
+  // gli specchietti, sulle portiere, col loro braccio fino al parabrezza:
+  // senza, da dietro sembrano due tasselli rossi sospesi nell'aria
+  ctx.strokeStyle = NERO_OPACO;
+  ctx.lineWidth = 0.03;
+  ctx.lineCap = 'round';
   for (const segno of [-1, 1]) {
     ctx.beginPath();
-    ctx.ellipse(segno * 0.6, 0.16, 0.14, 0.17, 0, 0, Math.PI * 2);
+    ctx.moveTo(segno * 0.5, 0.62);
+    ctx.lineTo(segno * 0.6, 0.67);
+    ctx.stroke();
+    ctx.fillStyle = corpo;
+    riquadroTondo(ctx, segno * 0.64 - 0.065, 0.64, 0.13, 0.075, 0.03);
     ctx.fill();
-    ctx.fillStyle = '#c9ccd1';
+    ctx.fillStyle = NERO_OPACO;
+    riquadroTondo(ctx, segno * 0.64 - 0.05, 0.652, 0.1, 0.03, 0.012);
+    ctx.fill();
+  }
+
+  if (pilota) pilota();
+
+  // --- la coda -------------------------------------------------------------
+  // le ruote posteriori, larghe, che spuntano sotto i parafanghi
+  ctx.fillStyle = GOMMA;
+  for (const segno of [-1, 1]) {
+    riquadroTondo(ctx, segno * 0.65 - 0.1, 0, 0.2, 0.3, 0.05);
+    ctx.fill();
+  }
+
+  // La carrozzeria: i parafanghi si gonfiano a meta' altezza e rientrano
+  // verso il cofano motore. E' quella curva a dire "sportiva", piu' del rosso.
+  ctx.fillStyle = corpo;
+  ctx.beginPath();
+  ctx.moveTo(-0.66, 0.12);
+  ctx.quadraticCurveTo(-0.79, 0.3, -0.74, 0.46);
+  ctx.quadraticCurveTo(-0.7, 0.6, -0.52, 0.62);
+  ctx.quadraticCurveTo(0, 0.67, 0.52, 0.62);
+  ctx.quadraticCurveTo(0.7, 0.6, 0.74, 0.46);
+  ctx.quadraticCurveTo(0.79, 0.3, 0.66, 0.12);
+  ctx.closePath();
+  ctx.fill();
+
+  // la luce sulle anche dei parafanghi, che e' cio' che fa la vernice lucida
+  ctx.strokeStyle = luce;
+  ctx.lineWidth = 0.035;
+  ctx.lineCap = 'round';
+  for (const segno of [-1, 1]) {
     ctx.beginPath();
-    ctx.ellipse(segno * 0.6, 0.16, 0.06, 0.075, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#1b1d21';
+    ctx.moveTo(segno * 0.7, 0.42);
+    ctx.quadraticCurveTo(segno * 0.66, 0.57, segno * 0.5, 0.6);
+    ctx.stroke();
   }
 
-  // scocca, larga abbastanza da contenere chi ci sta dentro
-  ctx.fillStyle = corpo;
-  riquadroTondo(ctx, -0.56, 0.1, 1.12, 0.44, 0.13);
-  ctx.fill();
-  // il bordo dell'abitacolo, piu' stretto
-  riquadroTondo(ctx, -0.4, 0.44, 0.8, 0.14, 0.06);
-  ctx.fill();
-
-  // paraurti e fanali posteriori
-  ctx.fillStyle = '#f0f2f5';
-  riquadroTondo(ctx, -0.52, 0.12, 1.04, 0.07, 0.03);
-  ctx.fill();
-  ctx.fillStyle = '#ffd24a';
-  for (const segno of [-1, 1]) {
-    riquadroTondo(ctx, segno * 0.4 - 0.07, 0.31, 0.14, 0.09, 0.03);
-    ctx.fill();
+  // il cofano motore con le sue feritoie
+  ctx.strokeStyle = ombra;
+  ctx.lineWidth = 0.022;
+  for (let i = 0; i < 4; i += 1) {
+    const y = 0.545 + i * 0.022;
+    ctx.beginPath();
+    ctx.moveTo(-0.2 + i * 0.015, y);
+    ctx.lineTo(0.2 - i * 0.015, y);
+    ctx.stroke();
   }
 
-  // l'abitacolo scuro dove sta seduto
-  ctx.fillStyle = 'rgba(30,32,38,0.55)';
-  riquadroTondo(ctx, -0.32, 0.42, 0.64, 0.13, 0.05);
-  ctx.fill();
+  // lo spoiler a coda d'anatra: un filo di vernice in ombra sopra i fanali
+  ctx.beginPath();
+  ctx.moveTo(-0.68, 0.49);
+  ctx.quadraticCurveTo(0, 0.53, 0.68, 0.49);
+  ctx.lineWidth = 0.028;
+  ctx.stroke();
 
-  // alettone da macchinina
-  ctx.fillStyle = corpo;
-  riquadroTondo(ctx, -0.42, 0.58, 0.84, 0.06, 0.025);
+  // la griglia fra i fanali
+  ctx.fillStyle = NERO_OPACO;
+  riquadroTondo(ctx, -0.27, 0.32, 0.54, 0.12, 0.04);
   ctx.fill();
+  ctx.strokeStyle = GRIGLIA;
+  ctx.lineWidth = 0.012;
+  for (let i = 1; i <= 2; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(-0.24, 0.32 + i * 0.04);
+    ctx.lineTo(0.24, 0.32 + i * 0.04);
+    ctx.stroke();
+  }
+
+  // Due fanali tondi per lato: e' il segno che fa riconoscere la sportiva
+  // italiana da dietro, anche a trenta metri e senza nessun marchio.
   for (const segno of [-1, 1]) {
-    ctx.fillRect(segno * 0.3 - 0.025, 0.52, 0.05, 0.08);
+    for (const x of [0.4, 0.56]) {
+      ctx.fillStyle = NERO_OPACO;
+      ctx.beginPath();
+      ctx.arc(segno * x, 0.385, 0.072, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e8121c';
+      ctx.beginPath();
+      ctx.arc(segno * x, 0.385, 0.056, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff9a8c';
+      ctx.beginPath();
+      ctx.arc(segno * x - 0.012, 0.397, 0.022, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // il diffusore, nero, con le pinne
+  ctx.fillStyle = NERO_OPACO;
+  ctx.beginPath();
+  ctx.moveTo(-0.62, 0.08);
+  ctx.lineTo(-0.66, 0.2);
+  ctx.lineTo(0.66, 0.2);
+  ctx.lineTo(0.62, 0.08);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = GRIGLIA;
+  ctx.lineWidth = 0.02;
+  for (const x of [-0.5, -0.12, 0.12, 0.5]) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0.09);
+    ctx.lineTo(x, 0.19);
+    ctx.stroke();
+  }
+
+  // la targa, bianca con le bande blu, in mezzo
+  ctx.fillStyle = '#f2f3f5';
+  riquadroTondo(ctx, -0.17, 0.2, 0.34, 0.09, 0.012);
+  ctx.fill();
+  ctx.fillStyle = '#1f4fbf';
+  ctx.fillRect(-0.17, 0.205, 0.035, 0.08);
+  ctx.fillRect(0.135, 0.205, 0.035, 0.08);
+  ctx.fillStyle = '#2a2d33';
+  ctx.fillRect(-0.11, 0.237, 0.22, 0.026);
+
+  // gli scarichi, due coppie, ai lati della targa
+  for (const segno of [-1, 1]) {
+    for (const x of [0.28, 0.38]) {
+      ctx.fillStyle = CROMO;
+      ctx.beginPath();
+      ctx.arc(segno * x, 0.14, 0.04, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0d0d0f';
+      ctx.beginPath();
+      ctx.arc(segno * x, 0.14, 0.026, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.restore();
