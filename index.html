@@ -36,11 +36,14 @@
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
-    height: 100%;
+    /* alta quanto il canvas (main.js), non quanto dice Safari: da installata
+       a volte ferma la pagina 59 punti prima del fondo */
+    height: var(--altezza-schermo, 100%);
     overflow: hidden;
-    /* lo stesso nero dell'interfaccia e del manifest: senza, all'avvio in
-       standalone si vede un lampo di un altro colore prima della strada */
-    background: #121212;
+    /* Quasi il nero del manifest, ma non proprio: finche' si prova, la fascia
+       in fondo dice di che colore e', e quindi se e' pagina (questo) o fuori
+       dalla pagina (#121212, lo sfondo dell'app). */
+    background: #1a1a22;
     /* il gioco si comanda scorrendo: nessuna selezione, nessuno scroll da tocco */
     user-select: none;
     -webkit-user-select: none;
@@ -48,11 +51,9 @@
     /* niente lampo grigio al tocco su Safari iOS */
     -webkit-tap-highlight-color: transparent;
   }
-  /* Le misure del canvas le scrive main.js. Il livello tutto suo
-     (translateZ) e' per Safari su iPhone: senza, a volte compone il canvas
-     come parte della pagina a densita' 1, e il disegno arriva sgranato anche
-     se il buffer ha tutti i pixel dello schermo. */
-  #gioco { display: block; position: fixed; top: 0; left: 0; transform: translateZ(0); }
+  /* Misure, posizione e livello del canvas li decide main.js (PROVE), che lo
+     rifa' a ogni cambio di misura. */
+  #gioco { display: block; position: fixed; top: 0; left: 0; }
   .definizioni { position: absolute; width: 0; height: 0; overflow: hidden; }
 
   /* Non si vede: serve solo a misurare le zone coperte da tacca, isola
@@ -196,8 +197,9 @@
         <button class="adesivo pulsante" data-azione="home">Torna alla home</button>
       </div>
       <!-- misure di schermo e disegno: servono a controllare dal telefono vero
-           che il gioco disegni a piena risoluzione -->
-      <p class="diagnostica" data-campo="diagnostica"></p>
+           che il gioco disegni a piena risoluzione. Toccandole si passa al
+           modo successivo di mettere il canvas in pagina. -->
+      <button class="diagnostica" data-azione="prova" data-campo="diagnostica"></button>
     </section>
 
     <!-- la Madonnina: il disegno e i raggi li fa il canvas, qui solo le parole -->
